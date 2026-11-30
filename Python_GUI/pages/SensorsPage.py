@@ -2,8 +2,8 @@
 
 Channel indices follow get_real_time_data() for bilateral_hip in
 ExoCode/src/uart_commands.h (fsr-free branch):
-    0 Measured Torque (R)   1 Desired Torque (R)
-    2 Measured Torque (L)   3 Desired Torque (L)
+    0 Motor Torque i*kt (R) 1 Desired Torque (R)
+    2 Motor Torque i*kt (L) 3 Desired Torque (L)
     4 Hip Angle (R) [deg]   5 Toe FSR (R)
     6 Hip Angle (L) [deg]   7 Toe FSR (L)
     8 Heel FSR (R)          9 Heel FSR (L)
@@ -45,8 +45,8 @@ SUBPLOTS = [
     ("Motor torques", "Torque (Nm)", [
         ("Desired-left", 3, LEFT, False),
         ("Desired-right", 1, RIGHT, False),
-        ("Measured-left", 2, LEFT, True),
-        ("Measured-right", 0, RIGHT, True),
+        ("Motor (i·kt)-left", 2, LEFT, True),
+        ("Motor (i·kt)-right", 0, RIGHT, True),
     ]),
 ]
 

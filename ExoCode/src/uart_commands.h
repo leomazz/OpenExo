@@ -428,9 +428,12 @@ namespace UART_command_handlers
         case (uint8_t)config_defs::exo_name::bilateral_hip:
 		{
             rx_msg.len = (uint8_t)rt_data::BILATERAL_HIP_RT_LEN;
-            rx_msg.data[0] = exo_data->right_side.hip.controller.filtered_torque_reading;
+            // FSR-free branch: slots 0 and 2 carry the hip torque estimated from the
+            // motor current (i * kt * gearing, the inverse of the command path in
+            // Joint.cpp/Motor.cpp) instead of the torque-sensor reading (not used).
+            rx_msg.data[0] = exo_data->right_side.hip.motor.i * exo_data->right_side.hip.motor.kt * exo_data->right_side.hip.motor.gearing;
             rx_msg.data[1] = exo_data->right_side.hip.controller.desired_torque;
-            rx_msg.data[2] = exo_data->left_side.hip.controller.filtered_torque_reading;
+            rx_msg.data[2] = exo_data->left_side.hip.motor.i * exo_data->left_side.hip.motor.kt * exo_data->left_side.hip.motor.gearing;
             rx_msg.data[3] = exo_data->left_side.hip.controller.desired_torque;
             // FSR-free branch: slots 4 and 6 carry the hip angle from the encoder
             // (deg, flexion positive; see HIP_FLEXION_SIGN_* in FsrFreeConfig.h)
