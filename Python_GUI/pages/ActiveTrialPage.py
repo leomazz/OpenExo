@@ -29,6 +29,7 @@ class ActiveTrialPage(QtWidgets.QWidget):
     updateControllerRequested = QtCore.Signal()
     bioFeedbackRequested = QtCore.Signal()
     bioFeedback4FsrRequested = QtCore.Signal()
+    sensorsRequested = QtCore.Signal()
     machineLearningRequested = QtCore.Signal()
     recalibrateFSRRequested = QtCore.Signal()
     sendPresetFSRRequested = QtCore.Signal()
@@ -66,7 +67,7 @@ class ActiveTrialPage(QtWidgets.QWidget):
 
         buttons = [
             self.btn_toggle_points, self.btn_end_trial, self.btn_save_csv,
-            self.btn_set_preamble, self.btn_update_controller, self.btn_bio_feedback, self.btn_bio_feedback_4fsr,
+            self.btn_set_preamble, self.btn_update_controller, self.btn_bio_feedback, self.btn_bio_feedback_4fsr, self.btn_sensors,
             self.btn_ml, self.btn_recal_fsr, self.btn_send_preset_fsr, self.btn_recal_torque,
             self.btn_mark, self.btn_pause_play,
         ]
@@ -197,6 +198,9 @@ class ActiveTrialPage(QtWidgets.QWidget):
 
         self.btn_bio_feedback_4fsr = QtWidgets.QPushButton("Bio Feedback (4 FSRs)")
         controls.addWidget(self.btn_bio_feedback_4fsr)
+
+        self.btn_sensors = QtWidgets.QPushButton("Sensors (FSR/Enc/Torque)")
+        controls.addWidget(self.btn_sensors)
         
         self.btn_ml = QtWidgets.QPushButton("Machine Learning")
         controls.addWidget(self.btn_ml)
@@ -276,6 +280,7 @@ class ActiveTrialPage(QtWidgets.QWidget):
         self.btn_update_controller.clicked.connect(self.updateControllerRequested.emit)
         self.btn_bio_feedback.clicked.connect(self.bioFeedbackRequested.emit)
         self.btn_bio_feedback_4fsr.clicked.connect(self.bioFeedback4FsrRequested.emit)
+        self.btn_sensors.clicked.connect(self.sensorsRequested.emit)
         self.btn_ml.clicked.connect(self.machineLearningRequested.emit)
         self.btn_recal_fsr.clicked.connect(self.recalibrateFSRRequested.emit)
         self.btn_send_preset_fsr.clicked.connect(self.sendPresetFSRRequested.emit)
@@ -285,7 +290,7 @@ class ActiveTrialPage(QtWidgets.QWidget):
         # Apply consistent button styling
         buttons = [
             self.btn_toggle_points, self.btn_end_trial, self.btn_save_csv,
-            self.btn_set_preamble, self.btn_update_controller, self.btn_bio_feedback, self.btn_bio_feedback_4fsr,
+            self.btn_set_preamble, self.btn_update_controller, self.btn_bio_feedback, self.btn_bio_feedback_4fsr, self.btn_sensors,
             self.btn_ml, self.btn_recal_fsr, self.btn_send_preset_fsr, self.btn_recal_torque,
             self.btn_mark, self.btn_pause_play,
         ]

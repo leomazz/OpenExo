@@ -6,6 +6,7 @@ from .ActiveTrialSettingsPage import ActiveTrialSettingsPage
 from .ActiveTrialBasicSettingsPage import ActiveTrialBasicSettingsPage
 from .BioFeedbackPage import BioFeedbackPage
 from .BioFeedback4FsrPage import BioFeedback4FsrPage
+from .SensorsPage import SensorsPage
 
 __all__ = [
     'ScanWindowQt',
@@ -14,4 +15,5 @@ __all__ = [
     'ActiveTrialBasicSettingsPage',
     'BioFeedbackPage',
     'BioFeedback4FsrPage',
+    'SensorsPage',
 ]

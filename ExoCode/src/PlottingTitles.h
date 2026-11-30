@@ -56,9 +56,9 @@ inline const char* getColumnHeader(uint8_t column_index, uint8_t* config_to_send
                 case 1:  return "Desired Torque (R)";
                 case 2:  return "Measured Torque (L)";
                 case 3:  return "Desired Torque (L)";
-                case 4:  return "Gait/100 (R)";
+                case 4:  return "Hip Angle (R) [deg]";
                 case 5:  return "Toe FSR (R)";
-                case 6:  return "Gait/100 (L)";
+                case 6:  return "Hip Angle (L) [deg]";
                 case 7:  return "Toe FSR (L)";
                 case 8:  return "Heel FSR (R)";
                 case 9:  return "Heel FSR (L)";
