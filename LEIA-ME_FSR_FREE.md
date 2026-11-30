@@ -67,6 +67,14 @@ Botões novos no Active Trial, seção **Advanced**. As telas originais não mud
 | **Bio Feedback (4 FSRs)** | `pages/BioFeedback4FsrPage.py` | Um gráfico com Toe-left, Toe-right, Heel-left, Heel-right. Cada curva pode ser ocultada e ter o índice `data[n]` trocado na tela. Meta (alvo) aplicável a qualquer um dos quatro sinais, com bipe e contador. |
 | **Sensors (FSR/Enc/Torque)** | `pages/SensorsPage.py` | Três gráficos com o tempo em comum: (1) os 4 FSRs; (2) ângulo do quadril esq./dir. [graus]; (3) torque comandado (linha cheia) e torque estimado pela corrente, i·kt (tracejado). Cada curva pode ser ocultada. |
 
+**Bio Feedback (4 FSRs)**, com dados simulados:
+
+![Tela Bio Feedback (4 FSRs)](Documentation/Figures/fsr_free/gui_biofeedback_4fsr.png)
+
+**Sensors**, com dados simulados:
+
+![Tela Sensors](Documentation/Figures/fsr_free/gui_sensors.png)
+
 Taxa da GUI ≈ 30 Hz (BLE), só para acompanhar a coleta. Os dados para análise são os do SD (500 Hz).
 
 ### Canais enviados à GUI em tempo real (quadril bilateral)
@@ -100,6 +108,6 @@ Torque do quadril = 0 enquanto o estimador não for válido: menos de 2 passadas
 
 ## Arquivos
 
-Novos: `SDCard/hipControllers/fcNoFSR.csv`, `FsrFreeConfig.h`, `PhasePortrait.h`, `PelvisImu.h/.cpp`, `DataLoggerSD.h/.cpp`, `SdOnce.h`, `tools/oexlog_to_csv.py`, `Python_GUI/pages/BioFeedback4FsrPage.py`, `Python_GUI/pages/SensorsPage.py`.
+Novos: `SDCard/hipControllers/fcNoFSR.csv`, `FsrFreeConfig.h`, `PhasePortrait.h`, `PelvisImu.h/.cpp`, `DataLoggerSD.h/.cpp`, `SdOnce.h`, `tools/oexlog_to_csv.py`, `Python_GUI/pages/BioFeedback4FsrPage.py`, `Python_GUI/pages/SensorsPage.py`, `Documentation/Figures/fsr_free/*.png`.
 Alterados: `ExoCode.ino`, `Exo.cpp`, `Side.h/.cpp`, `SideData.h`, `JointData.h`, `Joint.cpp`, `MotorData.h`, `Motor.cpp`, `uart_commands.h`, `ParamsFromSD.cpp/.h`, `ListCtrlParams.cpp`, `ParseIni.cpp/.h`, `ControllerData.h/.cpp`, `Joint.h`, `PlottingTitles.h`, `SDCard/config.ini` (comentário), `Python_GUI/MainWindow.py`, `Python_GUI/pages/ActiveTrialPage.py`, `Python_GUI/pages/__init__.py`.
 Diferenças completas: `fsr_free.patch`.
