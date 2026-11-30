@@ -48,7 +48,8 @@ O mesmo sketch serve às duas placas, como no OpenExo original.
 2. Mover a coxa à mão: `L_pp_enc_in_deg` aumenta na flexão? (senão inverta o sinal)
 3. Inclinar a caixa para frente: `pelvis_tilt_deg` aumenta? `imu_ok = 1`? `imu_age_us` < 20 000?
 4. `R_est_exec_us` e `loop_dt_us` (deve ficar ≈ 2000 µs).
-5. Parar o trial no app antes de desligar (fecha o arquivo).
+5. Na GUI, tela **Sensors**: o ângulo do quadril aumenta na flexão? Com torque comandado positivo, i·kt fica positivo e acompanha o Desired?
+6. Parar o trial no app antes de desligar (fecha o arquivo).
 
 ## Ler os dados
 
@@ -56,6 +57,35 @@ O mesmo sketch serve às duas placas, como no OpenExo original.
 python tools/oexlog_to_csv.py LOG000.BIN
 ```
 Gera `LOG000.csv` (primeira linha = configuração usada na gravação).
+
+## GUI (Python_GUI): telas novas
+
+Botões novos no Active Trial, seção **Advanced**. As telas originais não mudaram.
+
+| Botão | Tela | O que mostra |
+|---|---|---|
+| **Bio Feedback (4 FSRs)** | `pages/BioFeedback4FsrPage.py` | Um gráfico com Toe-left, Toe-right, Heel-left, Heel-right. Cada curva pode ser ocultada e ter o índice `data[n]` trocado na tela. Meta (alvo) aplicável a qualquer um dos quatro sinais, com bipe e contador. |
+| **Sensors (FSR/Enc/Torque)** | `pages/SensorsPage.py` | Três gráficos com o tempo em comum: (1) os 4 FSRs; (2) ângulo do quadril esq./dir. [graus]; (3) torque comandado (linha cheia) e torque estimado pela corrente, i·kt (tracejado). Cada curva pode ser ocultada. |
+
+Taxa da GUI ≈ 30 Hz (BLE), só para acompanhar a coleta. Os dados para análise são os do SD (500 Hz).
+
+### Canais enviados à GUI em tempo real (quadril bilateral)
+
+`get_real_time_data()` em `uart_commands.h`; nomes em `PlottingTitles.h` (chegam à GUI pelo handshake).
+
+| idx | OpenExo original | Este ramo |
+|---|---|---|
+| 0 / 2 | Measured Torque (sensor de torque) D / E | **Motor Torque i·kt (D / E) [Nm]** = `motor.i * motor.kt * motor.gearing` |
+| 1 / 3 | Desired Torque D / E | igual |
+| 4 / 6 | Gait/100 D / E | **Hip Angle (D / E) [graus]** = `pp_enc_input_deg` |
+| 5 / 7 | Toe FSR D / E | igual |
+| 8 / 9 | Heel FSR D / E | igual |
+| 10 | Bateria | igual |
+
+- A % da marcha pelo FSR saiu da GUI, mas continua gravada no SD.
+- i·kt inverte a conversão que o firmware usa para comandar o motor (`Joint.cpp`: setpoint / gearing; `Motor.cpp`: corrente = torque / kt). É o torque estimado no motor, não o torque na interface com a perna. O kt só foi validado pelo OpenExo para o AK60 v1.1.
+- Ao marcar um trial, `data[1]` (Desired R) recebe o número da marcação naquele pacote (comportamento do original): aparece como um pico isolado.
+- **Ainda não compilado nem testado no hardware** (só GUI com dados simulados).
 
 ## Proteções (modo sem FSR)
 
@@ -70,6 +100,6 @@ Torque do quadril = 0 enquanto o estimador não for válido: menos de 2 passadas
 
 ## Arquivos
 
-Novos: `SDCard/hipControllers/fcNoFSR.csv`, `FsrFreeConfig.h`, `PhasePortrait.h`, `PelvisImu.h/.cpp`, `DataLoggerSD.h/.cpp`, `SdOnce.h`, `tools/oexlog_to_csv.py`.
-Alterados: `ExoCode.ino`, `Exo.cpp`, `Side.h/.cpp`, `SideData.h`, `JointData.h`, `Joint.cpp`, `MotorData.h`, `Motor.cpp`, `uart_commands.h`, `ParamsFromSD.cpp/.h`, `ListCtrlParams.cpp`, `ParseIni.cpp/.h`, `ControllerData.h/.cpp`, `Joint.h`, `SDCard/config.ini` (comentário).
+Novos: `SDCard/hipControllers/fcNoFSR.csv`, `FsrFreeConfig.h`, `PhasePortrait.h`, `PelvisImu.h/.cpp`, `DataLoggerSD.h/.cpp`, `SdOnce.h`, `tools/oexlog_to_csv.py`, `Python_GUI/pages/BioFeedback4FsrPage.py`, `Python_GUI/pages/SensorsPage.py`.
+Alterados: `ExoCode.ino`, `Exo.cpp`, `Side.h/.cpp`, `SideData.h`, `JointData.h`, `Joint.cpp`, `MotorData.h`, `Motor.cpp`, `uart_commands.h`, `ParamsFromSD.cpp/.h`, `ListCtrlParams.cpp`, `ParseIni.cpp/.h`, `ControllerData.h/.cpp`, `Joint.h`, `PlottingTitles.h`, `SDCard/config.ini` (comentário), `Python_GUI/MainWindow.py`, `Python_GUI/pages/ActiveTrialPage.py`, `Python_GUI/pages/__init__.py`.
 Diferenças completas: `fsr_free.patch`.
