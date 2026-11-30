@@ -18,6 +18,7 @@ from pages import (
     ActiveTrialBasicSettingsPage,
     BioFeedbackPage,
     BioFeedback4FsrPage,
+    SensorsPage,
 )
 from services import QtExoDeviceManager, RtBridge
 from utils import SettingsManager
@@ -54,6 +55,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.basic_settings_page = ActiveTrialBasicSettingsPage()
         self.bio_feedback_page = BioFeedbackPage()
         self.bio_feedback_4fsr_page = BioFeedback4FsrPage()
+        self.sensors_page = SensorsPage()
 
         self.stack.addWidget(self.scan_page)
         self.stack.addWidget(self.trial_page)
@@ -61,6 +63,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.stack.addWidget(self.basic_settings_page)
         self.stack.addWidget(self.bio_feedback_page)
         self.stack.addWidget(self.bio_feedback_4fsr_page)
+        self.stack.addWidget(self.sensors_page)
 #     self.stack.setCurrentWidget(self.trial_page)
 
         # Simple top bar navigation
@@ -129,6 +132,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.trial_page.updateControllerRequested.connect(self._on_update_controller)
         self.trial_page.bioFeedbackRequested.connect(self._on_bio_feedback)
         self.trial_page.bioFeedback4FsrRequested.connect(self._on_bio_feedback_4fsr)
+        self.trial_page.sensorsRequested.connect(self._on_sensors)
         self.trial_page.machineLearningRequested.connect(self._on_machine_learning)
         # Update Scan page status from device manager
         self.qt_dev.log.connect(self._on_dev_log)
@@ -151,6 +155,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.bio_feedback_4fsr_page.deviceStopRequested.connect(self._on_device_stop_motors)
         self.bio_feedback_4fsr_page.recalibrateFSRRequested.connect(self._on_recal_fsr)
         self.bio_feedback_4fsr_page.markTrialRequested.connect(self._on_mark)
+        self.sensors_page.backRequested.connect(self._on_sensors_back)
+        self.sensors_page.deviceStartRequested.connect(self._on_device_start)
+        self.sensors_page.deviceStopRequested.connect(self._on_device_stop_motors)
+        self.sensors_page.markTrialRequested.connect(self._on_mark)
         
         log_path = self.qt_dev.get_log_file_path()
         if log_path and log_path != "Log file not available":
@@ -206,6 +214,8 @@ class MainWindow(QtWidgets.QMainWindow):
                     self.bio_feedback_page.apply_values(values)
                 elif self.stack.currentWidget() == self.bio_feedback_4fsr_page:
                     self.bio_feedback_4fsr_page.apply_values(values)
+                elif self.stack.currentWidget() == self.sensors_page:
+                    self.sensors_page.apply_values(values)
             except Exception as e:
                 self.logger.error(f"Failed to apply values to bio feedback page: {e}")
                 self.logger.debug(traceback.format_exc())
@@ -602,6 +612,11 @@ class MainWindow(QtWidgets.QMainWindow):
         except Exception as e:
             self.logger.error(f"Failed to update 4-FSR bio feedback page mark count: {e}")
             self.logger.debug(traceback.format_exc())
+        try:
+            self.sensors_page.update_mark_count(self._mark_counter)
+        except Exception as e:
+            self.logger.error(f"Failed to update sensors page mark count: {e}")
+            self.logger.debug(traceback.format_exc())
 
     @QtCore.Slot()
     def _on_end_trial(self):
@@ -816,6 +831,25 @@ class MainWindow(QtWidgets.QMainWindow):
             self.bio_feedback_4fsr_page.stop_plotting()
         except Exception as e:
             self.logger.error(f"Failed to stop plotting on 4-FSR bio feedback page: {e}")
+            self.logger.debug(traceback.format_exc())
+        self.stack.setCurrentWidget(self.trial_page)
+
+    @QtCore.Slot()
+    def _on_sensors(self):
+        self.logger.info("Navigating to sensors page")
+        try:
+            self.sensors_page.start_plotting()
+        except Exception as e:
+            self.logger.error(f"Failed to start plotting on sensors page: {e}")
+            self.logger.debug(traceback.format_exc())
+        self.stack.setCurrentWidget(self.sensors_page)
+
+    def _on_sensors_back(self):
+        self.logger.info("Navigating back from sensors page")
+        try:
+            self.sensors_page.stop_plotting()
+        except Exception as e:
+            self.logger.error(f"Failed to stop plotting on sensors page: {e}")
             self.logger.debug(traceback.format_exc())
         self.stack.setCurrentWidget(self.trial_page)
 
