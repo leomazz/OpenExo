@@ -52,9 +52,9 @@ inline const char* getColumnHeader(uint8_t column_index, uint8_t* config_to_send
         {
             // Inner switch: Selects the specific column name for this mode (0-based)
             switch (column_index) {
-                case 0:  return "Measured Torque (R)";
+                case 0:  return "Motor Torque i*kt (R) [Nm]";
                 case 1:  return "Desired Torque (R)";
-                case 2:  return "Measured Torque (L)";
+                case 2:  return "Motor Torque i*kt (L) [Nm]";
                 case 3:  return "Desired Torque (L)";
                 case 4:  return "Hip Angle (R) [deg]";
                 case 5:  return "Toe FSR (R)";
