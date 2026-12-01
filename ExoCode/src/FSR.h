@@ -60,6 +60,10 @@ class FSR
          * @return the sensor reading
          */
         float read(); //Reads the pins and updates the data object
+
+        float get_raw() const { return _raw_reading; }           /**< Last raw ADC reading */
+        float get_loaded_level() const { return _loaded_level; } /**< Standing level (static calibration) */
+        bool  get_static_ok() const { return _static_ok; }       /**< Static calibration accepted */
 		
         /**
          * @brief Uses a schmitt trigger to determine if the sensor is in contact with the ground (foot/shoe)
@@ -119,6 +123,12 @@ class FSR
         uint8_t _step_count;                                                /**< Used to track if we have done the required number of steps. */
         float _calibration_refinement_min;                                  /**< The refined min used for doing the calibration */
         float _calibration_refinement_max;                                  /**< The refined max used for doing the calibration */
+
+        //Static calibration (FsrFreeConfig.h, FSR_STATIC_CALIBRATION)
+        double _static_sum = 0;        /**< Sum of raw readings during the window */
+        uint32_t _static_n = 0;        /**< Number of readings during the window */
+        float _loaded_level = 0;       /**< Mean raw reading while standing */
+        bool _static_ok = false;       /**< Static calibration accepted */
         
         //Used for ground_contact()
         bool _ground_contact;                                   /**< Is the FSR in contact with the ground */
@@ -170,6 +180,10 @@ class FSR_Regressed
          * @return the sensor reading
          */
         float read(); //Reads the pins and updates the data object
+
+        float get_raw() const { return _raw_reading; }           /**< Last regressed (uncalibrated) reading */
+        float get_loaded_level() const { return _loaded_level; } /**< Standing level (static calibration) */
+        bool  get_static_ok() const { return _static_ok; }       /**< Static calibration accepted */
 		
         /**
          * @brief Uses a schmitt trigger to determine if the sensor is in contact with the ground (foot/shoe)
@@ -229,6 +243,12 @@ class FSR_Regressed
         uint8_t _step_count;                                                /**< Used to track if we have done the required number of steps. */
         float _calibration_refinement_min;                                  /**< The refined min used for doing the calibration */
         float _calibration_refinement_max;                                  /**< The refined max used for doing the calibration */
+
+        //Static calibration (FsrFreeConfig.h, FSR_STATIC_CALIBRATION)
+        double _static_sum = 0;
+        uint32_t _static_n = 0;
+        float _loaded_level = 0;
+        bool _static_ok = false;
         
         //Used for ground_contact()
         bool _ground_contact;                                   /**< Is the FSR in contact with the ground */

@@ -3,6 +3,7 @@
 
 #include "Board.h"
 #include "Logger.h"
+#include "FsrFreeConfig.h"
 //#define FSR_DEBUG 1   //Uncomment if you want to print debug statements
 
 //Arduino compiles everything in the src folder even if not included so it causes and error for the nano if this is not included.
@@ -48,6 +49,8 @@ bool FSR::calibrate(bool do_calibrate)
         /* Set the Max & Min Values */
         _calibration_max = analogRead(_pin);
         _calibration_min = _calibration_max;
+        _static_sum = 0;
+        _static_n = 0;
     }
     
     //Check if we are within the time window and need to do the calibration
@@ -65,6 +68,8 @@ bool FSR::calibrate(bool do_calibrate)
         //Track the min and max.
         _calibration_max = max(_calibration_max, current_reading);
         _calibration_min = min(_calibration_min, current_reading);
+        _static_sum += current_reading;
+        _static_n++;
     } 
 
     //The time window ran out so we are done.
@@ -76,6 +81,27 @@ bool FSR::calibrate(bool do_calibrate)
         // logger::print(_calibration_max);
         // logger::print("\n");
         do_calibrate = false;
+
+#if FSR_STATIC_CALIBRATION
+        //Person standing still: normalise by the mean standing load.
+        _loaded_level = (_static_n > 0) ? (float)(_static_sum / _static_n) : 0;
+        _static_ok = (_loaded_level - FSR_UNLOADED_ADC) >= FSR_MIN_LOADED_SPAN_ADC;
+        if (_static_ok)
+        {
+            _calibration_min = FSR_UNLOADED_ADC;
+            _calibration_max = _loaded_level;
+            _calibration_refinement_min = FSR_UNLOADED_ADC;   //no refinement needed
+            _calibration_refinement_max = _loaded_level;
+        }
+        else
+        {
+            //Sensor not loaded or not connected: keep raw readings, no contact.
+            _calibration_min = 0;
+            _calibration_max = 0;
+            _calibration_refinement_min = 0;
+            _calibration_refinement_max = 0;
+        }
+#endif
     }
         
     //Store the reading for next time.
@@ -86,6 +112,11 @@ bool FSR::calibrate(bool do_calibrate)
 
 bool FSR::refine_calibration(bool do_refinement)
 {
+#if FSR_STATIC_CALIBRATION
+    //The static calibration already sets the final range; nothing to refine.
+    _last_do_refinement = false;
+    return false;
+#endif
     if (do_refinement)
     {
         //Check for rising edge of do_calibrate
@@ -166,6 +197,10 @@ void FSR::reset_calibration()
     _calibration_refinement_min = 0;
     _calibration_refinement_max = 0;
     _ground_contact = false;
+    _static_sum = 0;
+    _static_n = 0;
+    _loaded_level = 0;
+    _static_ok = false;
 };
 
 float FSR::read()
@@ -275,6 +310,8 @@ bool FSR_Regressed::calibrate(bool do_calibrate)
         Vo = (Vo < 0.2) ? (0) : (Vo);                                       //If the value is less than 0.2, set it to zero
         _calibration_max = Vo;
         _calibration_min = _calibration_max;
+        _static_sum = 0;
+        _static_n = 0;
     }
 
     //Check if we are within the time window and need to do the calibration
@@ -298,6 +335,8 @@ bool FSR_Regressed::calibrate(bool do_calibrate)
         //Track the min and max.
         _calibration_max = max(_calibration_max, current_reading);
         _calibration_min = min(_calibration_min, current_reading);
+        _static_sum += current_reading;
+        _static_n++;
     }
 
     //The time window ran out so we are done.
@@ -309,6 +348,17 @@ bool FSR_Regressed::calibrate(bool do_calibrate)
         // logger::print(_calibration_max);
         // logger::print("\n");
         do_calibrate = false;
+
+#if FSR_STATIC_CALIBRATION
+        //Person standing still: normalise by the mean standing load.
+        //The regression already maps an unloaded sensor to 0.
+        _loaded_level = (_static_n > 0) ? (float)(_static_sum / _static_n) : 0;
+        _static_ok = _loaded_level >= FSR_REG_MIN_LOADED;
+        _calibration_min = 0;
+        _calibration_max = _static_ok ? _loaded_level : 0;
+        _calibration_refinement_min = 0;
+        _calibration_refinement_max = _static_ok ? _loaded_level : 0;
+#endif
     }
 
     //Store the reading for next time.
@@ -319,6 +369,10 @@ bool FSR_Regressed::calibrate(bool do_calibrate)
 
 bool FSR_Regressed::refine_calibration(bool do_refinement)
 {
+#if FSR_STATIC_CALIBRATION
+    _last_do_refinement = false;
+    return false;
+#endif
     if (do_refinement)
     {
         //Check for rising edge of do_calibrate
@@ -404,7 +458,10 @@ void FSR_Regressed::reset_calibration()
     _step_count = 0;
     _calibration_refinement_min = 0;
     _calibration_refinement_max = 0;
-    _ground_contact = false;
+    _ground_contact = false;    _static_sum = 0;
+    _static_n = 0;
+    _loaded_level = 0;
+    _static_ok = false;
 };
 
 
@@ -416,7 +473,7 @@ float FSR_Regressed::read()
     Vo = (Vo) / (87.43 * pow((Vo), (-0.6721)) - 7.883);                 //Apply interlink conversion
     Vo = p[0] * Vo * Vo * Vo + p[1] * Vo * Vo + p[2] * Vo + p[3];       //Apply amplification polynomial
     Vo = (Vo < 0.2) ? (0) : (Vo);                                       //If the value is less than 0.2, set it to zero
-    float _raw_reading = Vo;
+    _raw_reading = Vo;
 
     //Return the value using the calibrated refinement if it is done.
     if (_calibration_refinement_max > 0)

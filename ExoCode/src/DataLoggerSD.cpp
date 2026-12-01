@@ -75,7 +75,19 @@
     X(P##pp_imu_hs,           (float)S.pp_imu_hs) \
     X(P##phase_source,        (float)S.phase_source) \
     X(P##inhibit,             (float)S.hip.phase_inhibit) \
-    X(P##est_exec_us,         S.estimator_exec_us)
+    X(P##est_exec_us,         S.estimator_exec_us) \
+    X(P##toe_fsr_raw,         S.toe_fsr_raw) \
+    X(P##heel_fsr_raw,        S.heel_fsr_raw) \
+    X(P##toe_fsr_loaded,      S.toe_fsr_loaded) \
+    X(P##heel_fsr_loaded,     S.heel_fsr_loaded) \
+    X(P##fsr_cal_ok,          (float)S.fsr_cal_ok) \
+    X(P##hip_abs_deg,         S.hip_abs_deg) \
+    X(P##hip_stand_deg,       S.hip_stand_deg) \
+    X(P##hip_stand_std_deg,   S.hip_stand_std_deg) \
+    X(P##pelvis_stand_deg,    S.pelvis_stand_deg) \
+    X(P##stand_ok,            (float)S.stand_ok) \
+    X(P##can_p_raw,           (float)S.hip.motor.can_p_raw) \
+    X(P##can_i_raw,           (float)S.hip.motor.can_i_raw)
 
 #define OEX_COUNT(name, expr) +1
 static const int N_GLOBAL = 0 OEX_GLOBAL_FIELDS(OEX_COUNT);
@@ -114,6 +126,8 @@ namespace datalogger
         _rb.print(";PELVIS_AXES="); _rb.print(PELVIS_AXIS_VERTICAL); _rb.print(PELVIS_AXIS_FORWARD); _rb.print(PELVIS_AXIS_LATERAL);
         _rb.print(";LOOP_FREQ_HZ="); _rb.print(LOOP_FREQ_HZ);
         _rb.print(";DECIMATION="); _rb.print(DATALOG_DECIMATION);
+        _rb.print(";FSR_STATIC_CAL="); _rb.print(FSR_STATIC_CALIBRATION);
+        _rb.print(";AK60V3_SERVO_FB="); _rb.print(AK60V3_SERVO_FEEDBACK);
         _rb.print(";N_FIELDS="); _rb.print(N_FIELDS);
         _rb.print("\nEND\n");
     }

@@ -55,6 +55,30 @@ Controlador de quadril novo: **`fcNoFSR`**. É o Franks–Collins original, com 
 
 O mesmo sketch serve às duas placas, como no OpenExo original.
 
+## Calibração parada (FSR e postura em pé)
+
+Com `FSR_STATIC_CALIBRATION = 1` (padrão), a calibração dos FSRs é feita **com a pessoa parada em pé**, peso nos dois pés, e não mais andando.
+
+1. Iniciar o trial no app. O "Start Trial" já manda a calibração dos FSRs.
+2. **Ficar parado em pé por 5 s**, olhando para frente, sem mexer as pernas.
+3. Pronto: não há mais a etapa de 7 passos de refinamento.
+
+O que o firmware faz nesses 5 s:
+- **FSR:** guarda a média de cada sensor (nível "em pé"). A leitura calibrada fica ≈ 1 em pé, ≈ 0 com o pé no ar e > 1 no apoio simples. Sensor sem carga (abaixo do mínimo) é rejeitado: `fsr_cal_ok = 0` no log.
+- **Quadril e pelve:** guarda a média do ângulo do quadril e da inclinação da pelve. Esse vira o zero do ângulo enviado à GUI e usado pelos estimadores (`pp_enc_in_deg`). Se o quadril variou mais de `STAND_MAX_STD_DEG` (2°), `stand_ok = 0`: a pessoa se mexeu, refazer.
+
+Para voltar ao comportamento original (calibração andando), `FSR_STATIC_CALIBRATION = 0`.
+
+**Por que mudou:** nos testes de 2026-12-01 a calibração foi feita parado, mas o código original espera a pessoa andando (mínimo e máximo em 5 s). Com mínimo ≈ máximo, a leitura calibrada explodia (valores de −13 a +327 na GUI) e o contato com o chão não era detectado.
+
+## Leitura do motor AK60v3 (corrigida)
+
+Os logs de 2026-12-01 mostram que a resposta CAN do AK60v3 vem no formato "servo" da CubeMars (campos int16 com sinal), e não no formato MIT que o código original decodificava. Indício: a corrente era sempre 0x0000 ou 0xFFFF (0 ou −0,01 A), lida como −10,3 A e +319 A. O ângulo saía com escala e deslocamento errados.
+
+Com `AK60V3_SERVO_FEEDBACK = 1`: posição = int16 × 0,1°, velocidade = int16 × 10 eRPM, corrente = int16 × 0,01 A.
+
+**Conferir na bancada:** girar a articulação 90° com um transferidor e comparar com `hip_abs_deg` no log. Se não bater, ajustar `AK60V3_POS_LSB_DEG` e conferir no manual do motor.
+
 ## Teste de bancada sugerido (antes de pessoas)
 
 1. Exo na mesa, torque zero, iniciar trial no app → deve aparecer `LOG000.BIN` no SD.
@@ -98,7 +122,7 @@ Taxa da GUI ≈ 30 Hz (BLE), só para acompanhar a coleta. Os dados para anális
 |---|---|---|
 | 0 / 2 | Measured Torque (sensor de torque) D / E | **Motor Torque i·kt (D / E) [Nm]** = `motor.i * motor.kt * motor.gearing` |
 | 1 / 3 | Desired Torque D / E | igual |
-| 4 / 6 | Gait/100 D / E | **Hip Angle (D / E) [graus]** = `pp_enc_input_deg` |
+| 4 / 6 | Gait/100 D / E | **Hip Angle (D / E) [graus]** = `pp_enc_input_deg` (zero = postura em pé da calibração) |
 | 5 / 7 | Toe FSR D / E | igual |
 | 8 / 9 | Heel FSR D / E | igual |
 | 10 | Bateria | igual |
