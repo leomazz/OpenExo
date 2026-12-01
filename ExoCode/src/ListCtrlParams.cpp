@@ -8,7 +8,8 @@
 #define DMAMEM
 #endif
 
-char txBuffer_bulkStr[MAX_MESSAGE_SIZE];
+// In RAM2 (DMAMEM) to free RAM1; cleared explicitly in ctrl_param_array_gen().
+DMAMEM char txBuffer_bulkStr[MAX_MESSAGE_SIZE];
 DMAMEM char stringArray[MAX_SNAPSHOTS][MAX_COLUMNS][MAX_STRING_LENGTH];
 uint8_t failed2open;
 uint8_t joint_id_val;
