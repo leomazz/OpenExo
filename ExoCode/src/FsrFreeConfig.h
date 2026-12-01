@@ -81,7 +81,7 @@
  * board carries an LSM9DS1. Uncomment for Rev2 (needs the library
  * "Arduino_BMI270_BMM150"). Original board: no library needed, the LSM9DS1
  * is read directly in PelvisImu.cpp. (CHECK the silkscreen)               */
-//#define NANO33_IMU_BMI270
+#define NANO33_IMU_BMI270    // Nano 33 BLE Rev2 (confirmed)
 
 /* ------------------------------------------------------------------------
  * 4) Phase-portrait estimator (Choi et al., Sensors 2023, 23:8276)
