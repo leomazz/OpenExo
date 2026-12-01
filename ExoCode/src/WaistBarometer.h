@@ -1,7 +1,12 @@
 #ifndef WAISTBAROMETER_H
 #define WAISTBAROMETER_H
 
-#if defined(ARDUINO_ARDUINO_NANO33BLE)
+// Not used by ExoCode; disabled by default so the Nano build does not need
+// the Arduino_LPS22HB library (Nano 33 BLE Sense only). Set to 1 to enable.
+#ifndef USE_WAIST_BAROMETER
+#define USE_WAIST_BAROMETER 0
+#endif
+#if defined(ARDUINO_ARDUINO_NANO33BLE) && USE_WAIST_BAROMETER
 
 /**
  * @file WaistBarometer.h

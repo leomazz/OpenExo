@@ -78,7 +78,9 @@
 #define NANO_IMU_PERIOD_US      (10000UL)  // 100 Hz
 
 /* Nano 33 BLE revision: Rev2 boards carry a BMI270 + BMM150, the original
- * board carries an LSM9DS1. Uncomment for Rev2. (CHECK the silkscreen)   */
+ * board carries an LSM9DS1. Uncomment for Rev2 (needs the library
+ * "Arduino_BMI270_BMM150"). Original board: no library needed, the LSM9DS1
+ * is read directly in PelvisImu.cpp. (CHECK the silkscreen)               */
 //#define NANO33_IMU_BMI270
 
 /* ------------------------------------------------------------------------
