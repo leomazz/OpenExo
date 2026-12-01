@@ -85,7 +85,8 @@ static const int N_FIELDS = N_GLOBAL + 2 * N_SIDE;
 namespace datalogger
 {
     static FsFile _file;
-    static RingBuf<FsFile, DATALOG_RING_BYTES> _rb;
+    // In RAM2 (DMAMEM): RAM1 overflowed with this 64 KB buffer (teensy_size).
+    DMAMEM static RingBuf<FsFile, DATALOG_RING_BYTES> _rb;
     static bool _open = false;
     static uint32_t _cycle = 0;
     static uint32_t _dropped = 0;
