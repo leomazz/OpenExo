@@ -1,8 +1,9 @@
 # OpenExo — ramo FSR-free (coleta de dados + controle sem FSR)
 
 Base: OpenExo `main`, commit `523852a` (2026-06-11).
-Compilado e ligado sem erros (GCC 13, núcleos Teensy e Arduino mbed do GitHub) para:
-Teensy 4.1 nos três modos de fase e Nano 33 BLE com LSM9DS1 e com BMI270.
+Compilado fora da Arduino IDE (GCC 13) para Teensy 4.1 e Nano 33 BLE. Na Arduino IDE
+(Teensyduino 1.62.0) a Teensy estourou a RAM1; corrigido movendo dois buffers para a RAM2
+(DMAMEM). Falta confirmar a compilação na IDE após essa correção e a da Nano.
 **Ainda não foi testado no hardware.**
 
 ## O que faz
@@ -33,7 +34,19 @@ Controlador de quadril novo: **`fcNoFSR`**. É o Franks–Collins original, com 
 
 ## Gravação
 
-Arduino IDE 2 + Teensyduino; pacote "Arduino Mbed OS Nano Boards"; bibliotecas do OpenExo de sempre + **Arduino_LSM9DS1** (ou **Arduino_BMI270_BMM150**).
+### O que instalar
+
+| Para | O quê | Como |
+|---|---|---|
+| Teensy 4.1 | Arduino IDE 2 + **Teensyduino** (testado com o núcleo 1.62.0); já traz SD, SdFat (RingBuf), SPI, Wire, Servo, FlexCAN_T4 | Boards Manager ("Teensy") |
+| Teensy 4.1 | Adafruit INA260 Library, Adafruit BusIO, Adafruit BNO055, Adafruit Unified Sensor | Library Manager, ou copiar `Libraries/` para `Documentos\Arduino\libraries` |
+| Nano 33 BLE | Pacote **Arduino Mbed OS Nano Boards** (testado com 4.6.0) | Boards Manager |
+| Nano 33 BLE | ArduinoBLE, Adafruit BNO055, Adafruit BusIO, Adafruit Unified Sensor | Library Manager, ou `Libraries/` |
+| Nano 33 BLE **Rev2** (só se for Rev2) | **Arduino_BMI270_BMM150** + descomentar `NANO33_IMU_BMI270` em `FsrFreeConfig.h` | Library Manager |
+| GUI (Python 3) | PySide6, pyqtgraph, bleak | `pip install -r Python_GUI/GUI_requirements.txt` |
+
+- Nano 33 BLE original (LSM9DS1): **nenhuma biblioteca de IMU**; a LSM9DS1 é lida diretamente em `PelvisImu.cpp`.
+- `Arduino_LPS22HB` **não** é mais necessária: o `WaistBarometer` (não usado pelo ExoCode) fica desligado por padrão (`USE_WAIST_BAROMETER 0`).
 
 1. Abra `ExoCode/ExoCode.ino`.
 2. Placa **Arduino Nano 33 BLE** → Upload.
