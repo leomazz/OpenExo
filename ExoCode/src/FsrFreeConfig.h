@@ -111,4 +111,55 @@
 #define DATALOG_PREALLOC_BYTES (300UL * 1024UL * 1024UL) // ~ 30 min at 500 Hz
 #define DATALOG_RING_BYTES     (64 * 1024)
 
+/* ------------------------------------------------------------------------
+ * 6) Static FSR calibration (standing still) and standing posture
+ * ------------------------------------------------------------------------
+ *  Original OpenExo: the FSR calibration takes the min/max of each sensor over
+ *  5 s and expects the person to WALK. If the person stands still (which is
+ *  what happens when "Start Trial" sends the calibration), max ~ min and the
+ *  calibrated value explodes (huge or negative readings, no ground contact).
+ *
+ *  With FSR_STATIC_CALIBRATION = 1 the person STANDS STILL, weight on both
+ *  feet, during the 5 s window:
+ *    loaded level   = mean raw reading during the window
+ *    calibrated FSR = (raw - unloaded) / (loaded - unloaded)
+ *  (heel: raw ADC, unloaded = FSR_UNLOADED_ADC; toe: regressed value,
+ *  unloaded = 0 because the regression already clamps it to 0)
+ *  so ~1 = standing load, ~0 = foot in the air, >1 = single support.
+ *  The step-based refinement is skipped (contact detection works at once).
+ *  If a sensor is not loaded (loaded - unloaded < FSR_MIN_LOADED_SPAN_ADC)
+ *  its calibration is rejected and fsr_cal_ok = 0 in the log.
+ *
+ *  During the same window the hip angle and pelvis tilt are averaged; that
+ *  standing posture becomes the zero of the logged / GUI hip angle.
+ */
+#define FSR_STATIC_CALIBRATION   1
+#define FSR_UNLOADED_ADC         (0.0f)  // raw ADC with the foot in the air (CHECK: L/R_*_fsr_raw in the log)
+#define FSR_MIN_LOADED_SPAN_ADC  (30.0f) // heel FSR (raw ADC): minimum loaded - unloaded difference to accept
+#define FSR_REG_MIN_LOADED       (0.5f)  // toe FSR (regressed units, 0 when unloaded): minimum standing level to accept (CHECK)
+#define STAND_MAX_STD_DEG        (2.0f)  // hip angle std during the window above this -> person moved (stand_ok = 0)
+
+/* ------------------------------------------------------------------------
+ * 7) AK60v3 feedback format
+ * ------------------------------------------------------------------------
+ *  The trial logs of 2026-12-01 show the AK60v3 replies in the CubeMars
+ *  "servo" layout (signed int16 fields), not in the MIT layout the original
+ *  code decoded: the current field was always 0x0000 or 0xFFFF (0 or -0.01 A
+ *  as int16), decoded as -10.3 A / +319 A. The angle was off by a factor and
+ *  an offset. With AK60V3_SERVO_FEEDBACK = 1 the reply is read as
+ *    buf[0..1] position int16 x AK60V3_POS_LSB_DEG  (deg, output shaft)
+ *    buf[2..3] speed    int16 x AK60V3_SPD_LSB_ERPM (electrical rpm)
+ *    buf[4..5] current  int16 x AK60V3_CUR_LSB_A    (A)
+ *    buf[6] temperature (deg C), buf[7] error code (logged raw)
+ *  CHECK on the bench: turn the joint by a known angle (e.g. 90 deg with a
+ *  protractor) and compare with hip_abs_deg in the log; check the scale
+ *  factors against the CubeMars manual of your motor/firmware.
+ */
+#define AK60V3_SERVO_FEEDBACK    1
+#define AK60V3_POS_LSB_DEG       (0.1f)
+#define AK60V3_SPD_LSB_ERPM      (10.0f)
+#define AK60V3_CUR_LSB_A         (0.01f)
+#define AK60V3_POLE_PAIRS        (14.0f) // CHECK (manual); only affects the logged velocity
+#define AK60V3_GEAR_RATIO        (6.0f)  // internal reduction; only affects the logged velocity
+
 #endif

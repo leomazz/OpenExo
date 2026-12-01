@@ -61,6 +61,8 @@ class MotorData
         uint8_t can_len = 0;        /**< Length of the last CAN reply (raw, for logging) */
         uint8_t can_b6 = 0;         /**< Raw byte 6 of the last CAN reply (temperature on some AK firmwares; CHECK the CubeMars manual) */
         uint8_t can_b7 = 0;         /**< Raw byte 7 of the last CAN reply (error code on some AK firmwares; CHECK the CubeMars manual) */
+        uint16_t can_p_raw = 0;   // raw bytes 0-1 of the reply (FSR-free log)
+        uint16_t can_i_raw = 0;   // raw bytes 4-5 of the reply
         uint32_t can_rx_count = 0;  /**< Number of CAN replies decoded */
 
 };

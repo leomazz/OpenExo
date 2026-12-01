@@ -219,10 +219,49 @@ void Side::_run_fsr_free()
         return;
     }
 
-    //Inputs: hip flexion from the encoder and thigh angle relative to the vertical
+    //Raw FSR readings and static-calibration results, for the log
+    _side_data->toe_fsr_raw = _toe_fsr.get_raw();
+    _side_data->heel_fsr_raw = _heel_fsr.get_raw();
+    _side_data->toe_fsr_loaded = _toe_fsr.get_loaded_level();
+    _side_data->heel_fsr_loaded = _heel_fsr.get_loaded_level();
+    _side_data->fsr_cal_ok = _toe_fsr.get_static_ok() && _heel_fsr.get_static_ok();
+
+    //Hip flexion from the encoder (motor zero)
     const float sign = _is_left ? HIP_FLEXION_SIGN_LEFT : HIP_FLEXION_SIGN_RIGHT;
-    const float hip_deg = sign * _side_data->hip.position * 57.2957795f;
-    const float thigh_deg = hip_deg - pelvis_imu::state.tilt_deg;
+    const float hip_abs_deg = sign * _side_data->hip.position * 57.2957795f;
+    _side_data->hip_abs_deg = hip_abs_deg;
+
+    //Standing posture: averaged during the FSR calibration window (person standing still)
+    const bool cal_now = _side_data->do_calibration_heel_fsr || _side_data->do_calibration_toe_fsr;
+    if (cal_now && !_stand_prev_cal)
+    {
+        _stand_sum_hip = 0; _stand_sum_hip2 = 0; _stand_sum_tilt = 0; _stand_n = 0;
+    }
+    if (cal_now)
+    {
+        _stand_sum_hip += hip_abs_deg;
+        _stand_sum_hip2 += (double)hip_abs_deg * hip_abs_deg;
+        _stand_sum_tilt += pelvis_imu::state.tilt_deg;
+        _stand_n++;
+    }
+    else if (_stand_prev_cal && _stand_n > 0)
+    {
+        const double m = _stand_sum_hip / _stand_n;
+        const double var = _stand_sum_hip2 / _stand_n - m * m;
+        _side_data->hip_stand_deg = (float)m;
+        _side_data->hip_stand_std_deg = (float)sqrt(var > 0 ? var : 0);
+        _side_data->pelvis_stand_deg = (float)(_stand_sum_tilt / _stand_n);
+        _side_data->stand_ok = _side_data->hip_stand_std_deg <= STAND_MAX_STD_DEG;
+        _stand_have = true;
+    }
+    _stand_prev_cal = cal_now;
+
+    //Estimator inputs, relative to the standing posture once it is known:
+    //hip flexion, and thigh angle relative to the vertical
+    //(thigh = hip flexion - pelvis anterior tilt; both zero when standing)
+    const float hip_deg = _stand_have ? hip_abs_deg - _side_data->hip_stand_deg : hip_abs_deg;
+    const float tilt_rel = _stand_have ? pelvis_imu::state.tilt_deg - _side_data->pelvis_stand_deg : pelvis_imu::state.tilt_deg;
+    const float thigh_deg = hip_deg - tilt_rel;
     const uint32_t now = micros();
 
     _pp_enc.update(now, hip_deg, true);

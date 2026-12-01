@@ -179,6 +179,12 @@ class Side
         void _run_fsr_free();    /**< Runs both estimators and, if selected, replaces the FSR phase */
         void _restore_fsr_fields(); /**< Gives back to the FSR pipeline the fields it owns */
         bool _fsr_fields_overridden = false;
+
+        // Standing posture captured during the FSR calibration window.
+        bool _stand_prev_cal = false;
+        double _stand_sum_hip = 0, _stand_sum_hip2 = 0, _stand_sum_tilt = 0;
+        uint32_t _stand_n = 0;
+        bool _stand_have = false;
         float _fsr_expected_step_duration = -1;
         float _fsr_expected_stance_duration = -1;
         float _fsr_expected_swing_duration = -1;

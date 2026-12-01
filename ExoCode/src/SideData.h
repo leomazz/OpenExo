@@ -108,6 +108,17 @@ class SideData {
         uint8_t phase_source = 0;
         bool  phase_inhibit = false;
         float estimator_exec_us = 0;
+        // Static FSR calibration and standing posture (FsrFreeConfig.h, section 6).
+        float toe_fsr_raw = 0;          // raw ADC
+        float heel_fsr_raw = 0;
+        float toe_fsr_loaded = 0;       // mean raw ADC while standing (calibration)
+        float heel_fsr_loaded = 0;
+        bool  fsr_cal_ok = false;       // both FSRs of this side accepted
+        float hip_abs_deg = 0;          // encoder hip angle, motor zero (flexion +)
+        float hip_stand_deg = 0;        // mean hip angle while standing (zero of pp_enc_input_deg)
+        float hip_stand_std_deg = 0;    // its standard deviation
+        float pelvis_stand_deg = 0;     // mean pelvis tilt while standing
+        bool  stand_ok = false;         // standing posture captured and person was still
 };
 
 #endif

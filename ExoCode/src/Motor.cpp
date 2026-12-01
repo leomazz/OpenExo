@@ -9,6 +9,7 @@
 #include "ErrorManager.h"
 #include "error_codes.h"
 #include "Logger.h"
+#include "FsrFreeConfig.h"
 #include "ErrorReporter.h"
 #include "error_codes.h"
 //#define MOTOR_DEBUG           //Uncomment if you want to print debug statments to the serial monitor
@@ -169,12 +170,27 @@ void _CANMotor::read_data()
             // AK60v3: NEW message format
             if ((msg.id & 0xFF) == uint8_t(_motor_data->id))
             {
+#if AK60V3_SERVO_FEEDBACK
+                // Servo-layout reply: signed int16 fields (see FsrFreeConfig.h, section 7)
+                const int16_t p_raw = (int16_t)((msg.buf[0] << 8) | msg.buf[1]);
+                const int16_t v_raw = (int16_t)((msg.buf[2] << 8) | msg.buf[3]);
+                const int16_t i_raw = (int16_t)((msg.buf[4] << 8) | msg.buf[5]);
+                const float p_rad = p_raw * AK60V3_POS_LSB_DEG * 0.0174532925f;
+                const float v_rads = v_raw * AK60V3_SPD_LSB_ERPM / AK60V3_POLE_PAIRS / AK60V3_GEAR_RATIO * 0.104719755f; // erpm -> output rad/s
+                const float i_amp = i_raw * AK60V3_CUR_LSB_A;
+                _motor_data->p = direction_modifier * p_rad;
+                _motor_data->v = direction_modifier * v_rads;
+                _motor_data->i = direction_modifier * i_amp;
+#else
                 uint32_t p_int = (msg.buf[0] << 8) | msg.buf[1];
                 uint32_t v_int = (msg.buf[2] << 8) | msg.buf[3];
                 uint32_t i_int = (msg.buf[4] << 8) | msg.buf[5];
                 _motor_data->p = direction_modifier * _uint_to_float(p_int, -_P_MAX, _P_MAX, 16);
                 _motor_data->v = direction_modifier * _uint_to_float(v_int, -_V_MAX, _V_MAX, 12);
                 _motor_data->i = direction_modifier * _uint_to_float(i_int, -_I_MAX, _I_MAX, 12);
+#endif
+                _motor_data->can_p_raw = (msg.buf[0] << 8) | msg.buf[1];
+                _motor_data->can_i_raw = (msg.buf[4] << 8) | msg.buf[5];
                 _motor_data->can_len = msg.len;
                 _motor_data->can_b6 = (msg.len > 6) ? msg.buf[6] : 0;
                 _motor_data->can_b7 = (msg.len > 7) ? msg.buf[7] : 0;
