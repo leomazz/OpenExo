@@ -91,7 +91,7 @@ Taxa da GUI ≈ 30 Hz (BLE), só para acompanhar a coleta. Os dados para anális
 | 10 | Bateria | igual |
 
 - A % da marcha pelo FSR saiu da GUI, mas continua gravada no SD.
-- i·kt inverte a conversão que o firmware usa para comandar o motor (`Joint.cpp`: setpoint / gearing; `Motor.cpp`: corrente = torque / kt). É o torque estimado no motor, não o torque na interface com a perna. O kt só foi validado pelo OpenExo para o AK60 v1.1.
+- i·kt inverte a conversão que o firmware usa para comandar o motor (`Joint.cpp`: setpoint / gearing; `Motor.cpp`: corrente = torque / kt). É o torque estimado no motor, não o torque na interface com a perna. Motor usado: AK60v3, kt = 0,185 × 6 Nm/A ("experimentally determined", incluindo a redução interna 6:1; `Motor.cpp`).
 - Ao marcar um trial, `data[1]` (Desired R) recebe o número da marcação naquele pacote (comportamento do original): aparece como um pico isolado.
 - **Ainda não compilado nem testado no hardware** (só GUI com dados simulados).
 
