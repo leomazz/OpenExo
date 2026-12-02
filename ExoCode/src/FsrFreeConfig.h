@@ -107,6 +107,7 @@
  *  Convert with tools/oexlog_to_csv.py.
  */
 #define DATALOG_ENABLE         1
+#define DATALOG_AUTO_WITH_TRIAL 1     // 1: also log automatically during a trial; 0: only the GUI buttons
 #define DATALOG_DECIMATION     1                      // 1 = every control loop (500 Hz)
 #define DATALOG_PREALLOC_BYTES (300UL * 1024UL * 1024UL) // ~ 30 min at 500 Hz
 #define DATALOG_RING_BYTES     (64 * 1024)

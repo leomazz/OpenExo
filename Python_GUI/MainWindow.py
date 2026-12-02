@@ -20,7 +20,7 @@ from pages import (
     BioFeedback4FsrPage,
     SensorsPage,
 )
-from services import QtExoDeviceManager, RtBridge
+from services import QtExoDeviceManager, RtBridge, SdUsbDownloadWorker, list_ports, pyserial_available
 from utils import SettingsManager
 
 
@@ -103,6 +103,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.rt_bridge.controllerMatrixReceived.connect(self._on_controller_matrix)
         self.rt_bridge.controllerValuesReceived.connect(self._on_controller_values)
         self.rt_bridge.paramUpdateAckReceived.connect(self._on_param_update_ack)
+        # FSR-free SD logger on the Teensy
+        self.rt_bridge.loggerStatusReceived.connect(self._on_logger_status)
+        self.trial_page.loggerStartRequested.connect(self._on_logger_start)
+        self.trial_page.loggerStopRequested.connect(self._on_logger_stop)
+        self.trial_page.sdDownloadRequested.connect(self._on_sd_download)
+        self._sd_thread = None
+        self._sd_worker = None
 
         # CSV logging state
         self._csv_file = None
@@ -455,6 +462,88 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _param_rejection_text(self, reason: int) -> str:
         return self._PARAM_UPDATE_REASONS.get(int(reason), f"reason {reason}")
+
+    # ------------------------------------------------------------------
+    # FSR-free: SD logger on the Teensy
+    # ------------------------------------------------------------------
+    @QtCore.Slot()
+    def _on_logger_start(self):
+        self.logger.info("Start SD logger requested")
+        self.qt_dev.startLogger()
+
+    @QtCore.Slot()
+    def _on_logger_stop(self):
+        self.logger.info("Stop SD logger requested")
+        self.qt_dev.stopLogger()
+
+    @QtCore.Slot(dict)
+    def _on_logger_status(self, status: dict):
+        self.trial_page.set_logger_status(status)
+
+    @QtCore.Slot()
+    def _on_sd_download(self):
+        """Copy LOG*.BIN from the Teensy SD card through the USB cable."""
+        if self._sd_thread is not None:
+            return
+        if not pyserial_available():
+            QtWidgets.QMessageBox.warning(self, "Baixar logs (USB)",
+                "Falta o pacote pyserial. Instale com:\n\npip install pyserial")
+            return
+        ports = list_ports()
+        if not ports:
+            QtWidgets.QMessageBox.warning(self, "Baixar logs (USB)",
+                "Nenhuma porta serial encontrada. Ligue o cabo USB da Teensy.")
+            return
+        labels = [f"{dev} — {desc}" + ("  [Teensy]" if teensy else "") for dev, desc, teensy in ports]
+        label, ok = QtWidgets.QInputDialog.getItem(self, "Baixar logs (USB)",
+            "Porta da Teensy (o trial e o logger precisam estar parados):", labels, 0, False)
+        if not ok:
+            return
+        port = ports[labels.index(label)][0]
+        dest = os.path.join(os.path.dirname(__file__), "Saved_Data", "sd_logs")
+        delete = QtWidgets.QMessageBox.question(self, "Baixar logs (USB)",
+            "Apagar do cartão SD cada arquivo depois de copiado e conferido?",
+            QtWidgets.QMessageBox.No | QtWidgets.QMessageBox.Yes) == QtWidgets.QMessageBox.Yes
+
+        self._sd_progress = QtWidgets.QProgressDialog("Conectando à Teensy...", "Cancelar", 0, 1000, self)
+        self._sd_progress.setWindowTitle("Baixar logs (USB)")
+        self._sd_progress.setMinimumDuration(0)
+        self._sd_progress.setAutoClose(False)
+        self._sd_progress.setAutoReset(False)
+
+        self._sd_thread = QtCore.QThread(self)
+        self._sd_worker = SdUsbDownloadWorker(port, dest, delete)
+        self._sd_worker.moveToThread(self._sd_thread)
+        self._sd_thread.started.connect(self._sd_worker.run)
+        self._sd_worker.progress.connect(self._on_sd_progress)
+        self._sd_worker.message.connect(lambda m: self._sd_progress.setLabelText(m))
+        self._sd_worker.finished.connect(lambda files: self._on_sd_done(files, dest, None))
+        self._sd_worker.failed.connect(lambda err: self._on_sd_done([], dest, err))
+        self._sd_progress.canceled.connect(self._sd_worker.cancel)
+        self._sd_thread.start()
+
+    @QtCore.Slot(str, int, int)
+    def _on_sd_progress(self, name: str, got: int, size: int):
+        self._sd_progress.setLabelText(f"{name}: {got/1e6:.1f} / {size/1e6:.1f} MB")
+        self._sd_progress.setValue(int(1000 * got / size) if size else 1000)
+
+    def _on_sd_done(self, files: list, dest: str, error):
+        try:
+            self._sd_progress.close()
+        except Exception:
+            pass
+        if self._sd_thread is not None:
+            self._sd_thread.quit()
+            self._sd_thread.wait(2000)
+        self._sd_thread = None
+        self._sd_worker = None
+        if error:
+            self.logger.error(f"SD download failed: {error}")
+            QtWidgets.QMessageBox.warning(self, "Baixar logs (USB)", f"Falhou: {error}")
+        else:
+            self.logger.info(f"SD download: {len(files)} file(s) copied to {dest}")
+            QtWidgets.QMessageBox.information(self, "Baixar logs (USB)",
+                f"{len(files)} arquivo(s) copiado(s) para:\n{dest}")
 
     @QtCore.Slot(dict)
     def _on_param_update_ack(self, ack: dict):

@@ -756,6 +756,29 @@ class QtExoDeviceManager(QtCore.QObject):
         self._submit(_do())
 
     @QtCore.Slot()
+    def startLogger(self):
+        """FSR-free: start the SD-card logger on the Teensy (BLE 'J')."""
+        self._send_simple_command(b"J", "Start logger command sent")
+
+    @QtCore.Slot()
+    def stopLogger(self):
+        """FSR-free: stop the SD-card logger on the Teensy (BLE 'K')."""
+        self._send_simple_command(b"K", "Stop logger command sent")
+
+    def _send_simple_command(self, payload: bytes, log_text: str):
+        if not self._ensure_connected():
+            return
+
+        async def _do():
+            try:
+                await self._client.write_gatt_char(UART_TX_UUID, payload, response=True)
+                self.log.emit(log_text)
+            except Exception as ex:
+                self.error.emit(str(ex))
+
+        self._submit(_do())
+
+    @QtCore.Slot()
     def motorOn(self):
         if not self._ensure_connected():
             return

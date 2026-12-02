@@ -25,6 +25,7 @@ class RtBridge(QtCore.QObject):
     controllerMatrixReceived = QtCore.Signal(list)
     controllerValuesReceived = QtCore.Signal(list)
     paramUpdateAckReceived = QtCore.Signal(dict)
+    loggerStatusReceived = QtCore.Signal(dict)   # FSR-free SD logger
     rtDataUpdated = QtCore.Signal(list)
 
     def __init__(self, parent=None):
@@ -312,6 +313,9 @@ class RtBridge(QtCore.QObject):
             if command == 'a':
                 self._handle_param_update_ack(event_data, self._data_length)
                 return
+            if command == 'b':
+                self._handle_logger_status(event_data, self._data_length)
+                return
 
             event_without_count = f"{event_info[0]}{event_info[1]}{event_data}"
             # Parse stream similar to original logic
@@ -420,6 +424,22 @@ class RtBridge(QtCore.QObject):
         except Exception as e:
             self.logger.error(f"Failed to parse parameter update ack: {e}")
             self.logger.debug(traceback.format_exc())
+
+    def _handle_logger_status(self, event_data: str, data_length: int):
+        """FSR-free SD logger status: [open, file number, MB, dropped, error]."""
+        try:
+            values = [float(t) / 100.0 for t in event_data.split('n') if t][:data_length]
+            if len(values) < 5:
+                return
+            self.loggerStatusReceived.emit({
+                "open": bool(int(round(values[0]))),
+                "file_no": int(round(values[1])),
+                "mb": int(round(values[2])),
+                "dropped": int(round(values[3])),
+                "error": int(round(values[4])),
+            })
+        except Exception as e:
+            self.logger.error(f"Failed to parse logger status: {e}")
 
     def reset_for_new_ble_session(self):
         """Drop handshake/name/controller parse state before data from the next link arrives."""

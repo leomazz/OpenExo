@@ -88,24 +88,30 @@ Com `AK60V3_SERVO_FEEDBACK = 1`: posição = int16 × 0,1°, velocidade = int16 
 5. Na GUI, tela **Sensors**: o ângulo do quadril aumenta na flexão? Com torque comandado positivo, i·kt fica positivo e acompanha o Desired?
 6. Parar o trial no app antes de desligar (fecha o arquivo).
 
+## Logger no cartão SD: botões na GUI
+
+Tela do trial, seção **SD Logger (Teensy)**:
+- **Iniciar logger:** abre um novo `LOGnnn.BIN` na hora, com ou sem trial, com motores ligados ou desligados.
+- **Encerrar logger:** fecha o arquivo. Se um trial estiver rodando, a gravação automática fica desligada até esse trial terminar.
+- **Indicador:** "GRAVANDO LOG003.BIN — 12 MB", atualizado a cada 1 s pela Teensy. Mostra também amostras perdidas e erro de cartão.
+- **Gravação automática:** com `DATALOG_AUTO_WITH_TRIAL = 1` (padrão), o logger também grava sozinho durante o trial, como antes. Com 0, só grava pelos botões.
+
+Caminho dos comandos: GUI → BLE (`J` inicia, `K` encerra) → Nano → UART (0x1D) → Teensy. Status: Teensy → UART (0x1E) → Nano → BLE (`b`) → GUI.
+
 ## Baixar os logs pelo cabo USB (sem tirar o cartão)
 
-Com o trial parado no app (motores desligados), a Teensy envia os `LOGnnn.BIN` do cartão SD pelo cabo USB.
+**Pela GUI:** botão **Baixar logs (USB)**. Precisa do cabo USB da Teensy ligado no PC, com o trial e o logger parados.
+1. Escolher a porta. A Teensy aparece marcada como [Teensy].
+2. Responder se quer apagar os arquivos do cartão depois de copiados.
+3. Os arquivos vão para `Python_GUI/Saved_Data/sd_logs/`. Cada cópia é conferida por CRC-32, e arquivos já copiados são pulados.
 
-1. Ligar o cabo USB da Teensy no PC. O exo pode ficar ligado e conectado ao app; só o trial precisa estar parado.
-2. Fechar o Serial Monitor do Arduino IDE. Só um programa pode usar a porta.
-3. `pip install pyserial` (uma vez).
-4. Rodar, trocando COM5 pela porta da Teensy (Gerenciador de Dispositivos → Portas COM):
-   ```
-   python tools/oex_sd_download.py COM5 --out dados
-   ```
-   O script lista os arquivos do cartão, copia os `LOG*.BIN` que ainda não estão na pasta e confere cada cópia por CRC-32.
-   - `--list`: só lista os arquivos.
-   - `--delete`: apaga do cartão cada log depois de copiado e conferido.
+Requer `pip install pyserial`, que já está no `GUI_requirements.txt`. A conexão BLE pode continuar aberta durante a cópia.
 
-Velocidade: limitada pelo cartão e pelo USB. Um trial de 10 min (~110 MB) deve levar menos de 1 min, mas isso ainda não foi medido. Durante a cópia o laço de controle fica parado; por isso a Teensy recusa o comando com o trial em andamento (`OEXERR stop_the_trial_first`).
+**Pela linha de comando:** `python tools/oex_sd_download.py COM5 --out dados` (opções `--list` e `--delete`).
 
-Pelo app (BLE) não compensa: o BLE do Nano transmite poucos kB/s, e 100 MB levariam horas.
+**Velocidade:** limitada pelo cartão e pelo USB. Ainda não foi medida, mas deve ser bem menos de 1 min para um trial de 10 min (~110 MB). Durante a cópia, o laço de controle fica parado; por isso a Teensy recusa o comando com o trial rodando ou o logger aberto (`OEXERR stop_the_trial_first`).
+
+**Pelo BLE (sem cabo):** não implementado. Ao ritmo medido do canal (~38 mensagens/s), seria ~1 kB/s: um trial de 1 min (~11 MB) levaria ~3 h.
 
 ## Ler os dados
 

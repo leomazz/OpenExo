@@ -52,6 +52,8 @@ namespace ble_names
     static const char mark              = 'N';
     static const char update_param      = 'f';
     static const char reset_system      = 'Z';
+    static const char logger_start      = 'J';   // FSR-free: start the SD logger
+    static const char logger_stop       = 'K';   // FSR-free: stop the SD logger
 
     //Sending Commands (Firmware->GUI)
     static const char send_real_time_data = '?';
@@ -62,6 +64,7 @@ namespace ble_names
     static const char send_step_count     = 's';
     static const char cal_fsr_finished    = 'n';
     static const char param_update_ack    = 'a';
+    static const char logger_status       = 'b';   // FSR-free: SD logger status
 
 };
 
@@ -87,6 +90,8 @@ namespace ble
         {ble_names::new_trq,            4},
         {ble_names::update_param,       4},
         {ble_names::reset_system,       0},
+        {ble_names::logger_start,       0},
+        {ble_names::logger_stop,        0},
         
         //Sending Commands
         {ble_names::send_batt,              1},
@@ -97,6 +102,7 @@ namespace ble
         {ble_names::send_step_count,        2},
         {ble_names::cal_fsr_finished,       0},
         {ble_names::param_update_ack,       5},
+        {ble_names::logger_status,          5},
     };
 };
 

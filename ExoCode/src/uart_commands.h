@@ -2,6 +2,9 @@
 #define UART_COMMANDS_H
 
 #include "PelvisImu.h"
+#if defined(ARDUINO_TEENSY41)
+#include "DataLoggerSD.h"
+#endif
 #include "Arduino.h"
 #include "UARTHandler.h"
 #include "UART_msg_t.h"
@@ -52,7 +55,20 @@ namespace UART_command_names
     static const uint8_t update_system_reset = 0x1A;
     static const uint8_t update_controller_param_ack = 0x1B;
     static const uint8_t update_pelvis_imu = 0x1C;   // FSR-free: Nano -> Teensy, pelvis IMU sample
+    static const uint8_t update_logger_ctrl = 0x1D;  // FSR-free: Nano -> Teensy, data[0] = 1 start / 0 stop SD logger
+    static const uint8_t update_logger_status = 0x1E; // FSR-free: Teensy -> Nano, SD logger status (see DataLoggerSD.h)
 };
+
+/* Status sent to the Nano (UART update_logger_status), then to the GUI (BLE 'b'):
+ * values are int16 x100 on the UART, so large numbers are split in two:
+ *   [0] open (0/1)  [1] file number / 100  [2] file number % 100
+ *   [3] MB / 100    [4] MB % 100           [5] dropped records (max 300)
+ *   [6] error: 0 ok, 1 SD card not available, 2 file could not be created
+ */
+namespace datalogger_status
+{
+    static const uint8_t LENGTH = 7;
+}
 
 /**
  * @brief Holds all of the enums for the UART commands. The enums are used to properly index the data
@@ -870,6 +886,15 @@ namespace UART_command_utils
         {
             #if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
                 pelvis_imu::store_message(msg.data, msg.len);
+            #endif
+            return;
+        }
+
+        // FSR-free: start/stop the SD logger from the GUI buttons
+        if (msg.command == UART_command_names::update_logger_ctrl)
+        {
+            #if defined(ARDUINO_TEENSY41)
+                if (msg.len >= 1) datalogger::request(msg.data[0] > 0.5f);
             #endif
             return;
         }
