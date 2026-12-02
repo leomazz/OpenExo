@@ -136,6 +136,10 @@ void ComsMCU::update_UART()
             {
                 _send_param_update_ack(msg);
             }
+            else if (msg.command == UART_command_names::update_logger_status)
+            {
+                _send_logger_status(msg);
+            }
             else
             {
                 UART_command_utils::handle_msg(handler, _data, msg);
@@ -329,6 +333,12 @@ void ComsMCU::_process_complete_gui_command(BleMessage* msg)
     case ble_names::reset_system:
         _schedule_system_reset();
         break;
+    case ble_names::logger_start:
+        _send_logger_ctrl(true);
+        break;
+    case ble_names::logger_stop:
+        _send_logger_ctrl(false);
+        break;
     default:
         logger::println("ComsMCU::_process_complete_gui_command->No case for command!", LogLevel::Error);
         break;
@@ -388,6 +398,32 @@ void ComsMCU::_send_param_update_ack(UART_msg_t msg)
         request,
         accepted_raw != 0,
         (param_update::RejectionReason)reason_raw);
+}
+
+void ComsMCU::_send_logger_ctrl(bool start)
+{
+    UART_msg_t tx_msg;
+    tx_msg.command = UART_command_names::update_logger_ctrl;
+    tx_msg.joint_id = 0;
+    tx_msg.len = 1;
+    tx_msg.data[0] = start ? 1.0f : 0.0f;
+    UARTHandler::get_instance()->UART_msg(tx_msg);
+}
+
+void ComsMCU::_send_logger_status(UART_msg_t msg)
+{
+    //UART: [open, file/100, file%100, MB/100, MB%100, dropped, error] -> BLE: [open, file, MB, dropped, error]
+    if (msg.len < datalogger_status::LENGTH) return;
+    BleMessage out = BleMessage();
+    out.command = ble_names::logger_status;
+    out.expecting = ble_command_helpers::get_length_for_command(out.command);
+    out.is_complete = true;
+    out.data[0] = roundf(msg.data[0]);
+    out.data[1] = roundf(msg.data[1]) * 100.0f + roundf(msg.data[2]);
+    out.data[2] = roundf(msg.data[3]) * 100.0f + roundf(msg.data[4]);
+    out.data[3] = roundf(msg.data[5]);
+    out.data[4] = roundf(msg.data[6]);
+    _exo_ble->send_message(out);
 }
 
 void ComsMCU::_schedule_system_reset()

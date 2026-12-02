@@ -38,6 +38,9 @@ class ActiveTrialPage(QtWidgets.QWidget):
     deviceStartRequested = QtCore.Signal()
     deviceStopRequested = QtCore.Signal()
     csvPreambleChanged = QtCore.Signal(str)
+    loggerStartRequested = QtCore.Signal()
+    loggerStopRequested = QtCore.Signal()
+    sdDownloadRequested = QtCore.Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -70,6 +73,7 @@ class ActiveTrialPage(QtWidgets.QWidget):
             self.btn_set_preamble, self.btn_update_controller, self.btn_bio_feedback, self.btn_bio_feedback_4fsr, self.btn_sensors,
             self.btn_ml, self.btn_recal_fsr, self.btn_send_preset_fsr, self.btn_recal_torque,
             self.btn_mark, self.btn_pause_play,
+            self.btn_logger_start, self.btn_logger_stop, self.btn_sd_download,
         ]
         target_width = None
         try:
@@ -189,6 +193,25 @@ class ActiveTrialPage(QtWidgets.QWidget):
         controls.addSpacing(UIConfig.SPACING_XLARGE)
         controls.addWidget(create_separator())
         
+        # ═══════ SD LOGGER (Teensy) ═══════
+        controls.addWidget(create_section_label("SD Logger (Teensy)"))
+        controls.addSpacing(UIConfig.SPACING_SMALL)
+
+        self.btn_logger_start = QtWidgets.QPushButton("Iniciar logger")
+        controls.addWidget(self.btn_logger_start)
+
+        self.btn_logger_stop = QtWidgets.QPushButton("Encerrar logger")
+        controls.addWidget(self.btn_logger_stop)
+
+        self.lbl_logger = QtWidgets.QLabel("Logger: sem informação")
+        self.lbl_logger.setWordWrap(True)
+        controls.addWidget(self.lbl_logger)
+
+        self.btn_sd_download = QtWidgets.QPushButton("Baixar logs (USB)")
+        controls.addWidget(self.btn_sd_download)
+
+        controls.addWidget(create_separator())
+
         # ═══════ ADVANCED ═══════
         controls.addWidget(create_section_label("Advanced"))
         controls.addSpacing(UIConfig.SPACING_SMALL)
@@ -286,6 +309,9 @@ class ActiveTrialPage(QtWidgets.QWidget):
         self.btn_send_preset_fsr.clicked.connect(self.sendPresetFSRRequested.emit)
         self.btn_recal_torque.clicked.connect(self.recalibrateTorqueRequested.emit)
         self.btn_mark.clicked.connect(self.markTrialRequested.emit)
+        self.btn_logger_start.clicked.connect(self.loggerStartRequested.emit)
+        self.btn_logger_stop.clicked.connect(self.loggerStopRequested.emit)
+        self.btn_sd_download.clicked.connect(self.sdDownloadRequested.emit)
 
         # Apply consistent button styling
         buttons = [
@@ -293,6 +319,7 @@ class ActiveTrialPage(QtWidgets.QWidget):
             self.btn_set_preamble, self.btn_update_controller, self.btn_bio_feedback, self.btn_bio_feedback_4fsr, self.btn_sensors,
             self.btn_ml, self.btn_recal_fsr, self.btn_send_preset_fsr, self.btn_recal_torque,
             self.btn_mark, self.btn_pause_play,
+            self.btn_logger_start, self.btn_logger_stop, self.btn_sd_download,
         ]
         apply_button_style_batch(buttons, height=UIConfig.BTN_HEIGHT_SMALL, padding="6px 10px")
         
@@ -351,6 +378,23 @@ class ActiveTrialPage(QtWidgets.QWidget):
             self.btn_update_controller.setEnabled(bool(enabled))
         except Exception:
             pass
+
+    def set_logger_status(self, status: dict):
+        """Show the SD logger status received from the Teensy."""
+        errors = {1: "sem cartão SD", 2: "não criou o arquivo"}
+        if status.get("error", 0):
+            text = f"Logger: ERRO ({errors.get(status['error'], status['error'])})"
+            color = "#e05050"
+        elif status.get("open"):
+            text = f"Logger: GRAVANDO LOG{status['file_no']:03d}.BIN — {status['mb']} MB"
+            if status.get("dropped"):
+                text += f" — {status['dropped']} amostras perdidas"
+            color = "#50c050"
+        else:
+            text = "Logger: parado"
+            color = ""
+        self.lbl_logger.setText(text)
+        self.lbl_logger.setStyleSheet(f"color: {color};" if color else "")
 
     def update_mark_count(self, count: int):
         """Update the Mark Trial button to show current count."""

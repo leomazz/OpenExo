@@ -37,6 +37,13 @@ namespace datalogger
 
     /** True while a log file is open (a trial is being recorded). */
     bool is_open();
+
+    /**
+     * Start (true) or stop (false) logging, from the GUI buttons.
+     * Start opens a new file now, whatever the exo status. Stop closes it;
+     * if a trial is running, automatic logging stays off until the trial ends.
+     */
+    void request(bool start);
 }
 
 #endif

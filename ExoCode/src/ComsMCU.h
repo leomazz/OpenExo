@@ -82,6 +82,8 @@ class ComsMCU
         void _send_param_update_ack(const param_update::Request& request, bool accepted, param_update::RejectionReason reason);
         void _send_param_update_ack(UART_msg_t msg);
         void _schedule_system_reset();
+        void _send_logger_ctrl(bool start);
+        void _send_logger_status(UART_msg_t msg);
         void _maybe_system_reset();
 
         //Reference to ExoBLE object, this is the next step down the composition heirarchy
