@@ -65,6 +65,7 @@ namespace ble_names
     static const char cal_fsr_finished    = 'n';
     static const char param_update_ack    = 'a';
     static const char logger_status       = 'b';   // FSR-free: SD logger status
+    static const char cal_result          = 'u';   // FSR-free: result of the standing calibration
 
 };
 
@@ -103,6 +104,7 @@ namespace ble
         {ble_names::cal_fsr_finished,       0},
         {ble_names::param_update_ack,       5},
         {ble_names::logger_status,          5},
+        {ble_names::cal_result,             8},
     };
 };
 

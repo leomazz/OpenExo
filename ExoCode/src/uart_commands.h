@@ -57,6 +57,7 @@ namespace UART_command_names
     static const uint8_t update_pelvis_imu = 0x1C;   // FSR-free: Nano -> Teensy, pelvis IMU sample
     static const uint8_t update_logger_ctrl = 0x1D;  // FSR-free: Nano -> Teensy, data[0] = 1 start / 0 stop SD logger
     static const uint8_t update_logger_status = 0x1E; // FSR-free: Teensy -> Nano, SD logger status (see DataLoggerSD.h)
+    static const uint8_t update_cal_result = 0x1F;   // FSR-free: Teensy -> Nano, result of the standing calibration
 };
 
 /* Status sent to the Nano (UART update_logger_status), then to the GUI (BLE 'b'):
@@ -65,6 +66,15 @@ namespace UART_command_names
  *   [3] MB / 100    [4] MB % 100           [5] dropped records (max 300)
  *   [6] error: 0 ok, 1 SD card not available, 2 file could not be created
  */
+/* Result of the standing calibration (UART update_cal_result -> BLE 'u'), per side:
+ *   [0..3] left : heel FSR ok, toe FSR ok, standing still ok, hip std (deg)
+ *   [4..7] right: same. ok = 1/0, or -1 if the side is not used.
+ */
+namespace cal_result_msg
+{
+    static const uint8_t LENGTH = 8;
+}
+
 namespace datalogger_status
 {
     static const uint8_t LENGTH = 7;

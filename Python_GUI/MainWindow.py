@@ -22,6 +22,7 @@ from pages import (
 )
 from services import QtExoDeviceManager, RtBridge, SdUsbDownloadWorker, list_ports, pyserial_available
 from utils import SettingsManager
+from Widgets.CalibrationDialog import CalibrationDialog
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -105,6 +106,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.rt_bridge.paramUpdateAckReceived.connect(self._on_param_update_ack)
         # FSR-free SD logger on the Teensy
         self.rt_bridge.loggerStatusReceived.connect(self._on_logger_status)
+        self.rt_bridge.calResultReceived.connect(self._on_cal_result)
+        self._cal_dialog = None
         self.trial_page.loggerStartRequested.connect(self._on_logger_start)
         self.trial_page.loggerStopRequested.connect(self._on_logger_stop)
         self.trial_page.sdDownloadRequested.connect(self._on_sd_download)
@@ -200,6 +203,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # Begin trial sequence (E -> L -> R + thresholds) to ensure FSRs stream
         try:
             self.qt_dev.beginTrial()
+            self._open_cal_dialog(start_delay_s=1.3)   # beginTrial waits 1 s before 'L'
         except Exception as e:
             self.logger.error(f"Failed to begin trial: {e}")
             self.logger.debug(traceback.format_exc())
@@ -476,6 +480,21 @@ class MainWindow(QtWidgets.QMainWindow):
         self.logger.info("Stop SD logger requested")
         self.qt_dev.stopLogger()
 
+    def _open_cal_dialog(self, start_delay_s: float):
+        try:
+            if self._cal_dialog is not None:
+                self._cal_dialog.close()
+            self._cal_dialog = CalibrationDialog(self, start_delay_s=start_delay_s)
+            self._cal_dialog.show()
+        except Exception as e:
+            self.logger.error(f"Failed to open calibration dialog: {e}")
+
+    @QtCore.Slot(dict)
+    def _on_cal_result(self, result: dict):
+        self.logger.info(f"Standing calibration result: {result}")
+        if self._cal_dialog is not None:
+            self._cal_dialog.show_result(result)
+
     @QtCore.Slot(dict)
     def _on_logger_status(self, status: dict):
         self.trial_page.set_logger_status(status)
@@ -654,6 +673,7 @@ class MainWindow(QtWidgets.QMainWindow):
         try:
             self.logger.info("Calibrating FSRs")
             self.qt_dev.calibrateFSRs()
+            self._open_cal_dialog(start_delay_s=0.3)
         except Exception as e:
             self.logger.error(f"Failed to calibrate FSRs: {e}")
             self.logger.debug(traceback.format_exc())

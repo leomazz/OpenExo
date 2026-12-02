@@ -26,6 +26,7 @@ class RtBridge(QtCore.QObject):
     controllerValuesReceived = QtCore.Signal(list)
     paramUpdateAckReceived = QtCore.Signal(dict)
     loggerStatusReceived = QtCore.Signal(dict)   # FSR-free SD logger
+    calResultReceived = QtCore.Signal(dict)      # FSR-free standing calibration result
     rtDataUpdated = QtCore.Signal(list)
 
     def __init__(self, parent=None):
@@ -316,6 +317,9 @@ class RtBridge(QtCore.QObject):
             if command == 'b':
                 self._handle_logger_status(event_data, self._data_length)
                 return
+            if command == 'u':
+                self._handle_cal_result(event_data, self._data_length)
+                return
 
             event_without_count = f"{event_info[0]}{event_info[1]}{event_data}"
             # Parse stream similar to original logic
@@ -440,6 +444,21 @@ class RtBridge(QtCore.QObject):
             })
         except Exception as e:
             self.logger.error(f"Failed to parse logger status: {e}")
+
+    def _handle_cal_result(self, event_data: str, data_length: int):
+        """Standing calibration result: per side heel ok, toe ok, still ok, hip std (-1 = side not used)."""
+        try:
+            v = [float(t) / 100.0 for t in event_data.split('n') if t][:data_length]
+            if len(v) < 8:
+                return
+            def side(k):
+                if v[4 * k] < -0.5:
+                    return None
+                return {"heel_ok": v[4 * k] > 0.5, "toe_ok": v[4 * k + 1] > 0.5,
+                        "still_ok": v[4 * k + 2] > 0.5, "hip_std_deg": v[4 * k + 3]}
+            self.calResultReceived.emit({"left": side(0), "right": side(1)})
+        except Exception as e:
+            self.logger.error(f"Failed to parse calibration result: {e}")
 
     def reset_for_new_ble_session(self):
         """Drop handshake/name/controller parse state before data from the next link arrives."""

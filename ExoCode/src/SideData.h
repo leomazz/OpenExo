@@ -119,6 +119,9 @@ class SideData {
         float hip_stand_std_deg = 0;    // its standard deviation
         float pelvis_stand_deg = 0;     // mean pelvis tilt while standing
         bool  stand_ok = false;         // standing posture captured and person was still
+        bool  heel_cal_ok = false;      // heel FSR static calibration accepted
+        bool  toe_cal_ok = false;       // toe FSR static calibration accepted
+        bool  cal_result_ready = false; // calibration window just ended; result not yet sent to the GUI
 };
 
 #endif
