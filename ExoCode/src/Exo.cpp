@@ -13,6 +13,39 @@
 #include "DataLoggerSD.h"
 #include "SdDownload.h"
 
+#if defined(ARDUINO_TEENSY41)
+/* FSR-free: once the standing calibration window has ended on every used side,
+ * send the result to the GUI (through the Nano). If one side never finishes,
+ * send what is available 2 s after the first one. */
+static void _send_cal_result(ExoData* data)
+{
+    SideData& L = data->left_side;
+    SideData& R = data->right_side;
+    static uint32_t first_ready_ms = 0;
+    const bool any = L.cal_result_ready || R.cal_result_ready;
+    if (!any) { first_ready_ms = 0; return; }
+    if (first_ready_ms == 0) first_ready_ms = millis();
+    const bool all = (!L.is_used || L.cal_result_ready) && (!R.is_used || R.cal_result_ready);
+    if (!all && (millis() - first_ready_ms) < 2000) return;
+
+    float msg[cal_result_msg::LENGTH];
+    SideData* sides[2] = {&L, &R};
+    for (int k = 0; k < 2; k++)
+    {
+        SideData& S = *sides[k];
+        const bool have = S.is_used && S.cal_result_ready;
+        msg[4 * k + 0] = have ? (S.heel_cal_ok ? 1.0f : 0.0f) : -1.0f;
+        msg[4 * k + 1] = have ? (S.toe_cal_ok ? 1.0f : 0.0f) : -1.0f;
+        msg[4 * k + 2] = have ? (S.stand_ok ? 1.0f : 0.0f) : -1.0f;
+        msg[4 * k + 3] = have ? (S.hip_stand_std_deg > 300.0f ? 300.0f : S.hip_stand_std_deg) : -1.0f;
+        S.cal_result_ready = false;
+    }
+    first_ready_ms = 0;
+    UARTHandler::get_instance()->UART_msg(UART_command_names::update_cal_result,
+                                          cal_result_msg::LENGTH, 0, msg);
+}
+#endif
+
 //#define EXO_DEBUG  //Uncomment if you want the debug statements to print to serial monitor
 
 //Arduino compiles everything in the src folder even if not included so it causes and error for the nano if this is not included.
@@ -129,6 +162,7 @@ bool Exo::run()
         #if defined(ARDUINO_TEENSY41)
             datalogger::run(data, (uint32_t)delta_t);
             sd_download::poll(data);   //USB download of the logs (only with the trial stopped)
+            _send_cal_result(data);
         #endif
 
         delta_t = 0;

@@ -140,6 +140,10 @@ void ComsMCU::update_UART()
             {
                 _send_logger_status(msg);
             }
+            else if (msg.command == UART_command_names::update_cal_result)
+            {
+                _send_cal_result(msg);
+            }
             else
             {
                 UART_command_utils::handle_msg(handler, _data, msg);
@@ -423,6 +427,17 @@ void ComsMCU::_send_logger_status(UART_msg_t msg)
     out.data[2] = roundf(msg.data[3]) * 100.0f + roundf(msg.data[4]);
     out.data[3] = roundf(msg.data[5]);
     out.data[4] = roundf(msg.data[6]);
+    _exo_ble->send_message(out);
+}
+
+void ComsMCU::_send_cal_result(UART_msg_t msg)
+{
+    if (msg.len < cal_result_msg::LENGTH) return;
+    BleMessage out = BleMessage();
+    out.command = ble_names::cal_result;
+    out.expecting = ble_command_helpers::get_length_for_command(out.command);
+    out.is_complete = true;
+    for (int i = 0; i < cal_result_msg::LENGTH; i++) out.data[i] = msg.data[i];
     _exo_ble->send_message(out);
 }
 

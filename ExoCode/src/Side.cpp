@@ -252,6 +252,9 @@ void Side::_run_fsr_free()
         _side_data->hip_stand_std_deg = (float)sqrt(var > 0 ? var : 0);
         _side_data->pelvis_stand_deg = (float)(_stand_sum_tilt / _stand_n);
         _side_data->stand_ok = _side_data->hip_stand_std_deg <= STAND_MAX_STD_DEG;
+        _side_data->heel_cal_ok = _heel_fsr.get_static_ok();
+        _side_data->toe_cal_ok = _toe_fsr.get_static_ok();
+        _side_data->cal_result_ready = true;
         _stand_have = true;
     }
     _stand_prev_cal = cal_now;

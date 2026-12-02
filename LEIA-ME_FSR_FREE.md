@@ -63,6 +63,12 @@ Com `FSR_STATIC_CALIBRATION = 1` (padrão), a calibração dos FSRs é feita **c
 2. **Ficar parado em pé por 5 s**, olhando para frente, sem mexer as pernas.
 3. Pronto: não há mais a etapa de 7 passos de refinamento.
 
+**Na GUI:** ao clicar em **Start Trial** ou **Recalibrate FSRs**, abre uma janela com contagem regressiva ("Fique parado em pé: 5 s"). No fim, a Teensy manda o resultado e a janela mostra:
+- **Calibração OK**, com a variação do quadril de cada lado; ou
+- **Calibração com problema — refaça**, dizendo o que falhou. Exemplos: "FSR dedo esquerdo: sem carga" ou "Quadril direito mexeu 3,1° (máx. 2°)".
+
+Se o resultado não chegar em ~6 s, a janela mostra "Sem resposta da Teensy". Caminho do resultado: Teensy → UART 0x1F → Nano → BLE `u` → GUI.
+
 O que o firmware faz nesses 5 s:
 - **FSR:** guarda a média de cada sensor (nível "em pé"). A leitura calibrada fica ≈ 1 em pé, ≈ 0 com o pé no ar e > 1 no apoio simples. Sensor sem carga (abaixo do mínimo) é rejeitado: `fsr_cal_ok = 0` no log.
 - **Quadril e pelve:** guarda a média do ângulo do quadril e da inclinação da pelve. Esse vira o zero do ângulo enviado à GUI e usado pelos estimadores (`pp_enc_in_deg`). Se o quadril variou mais de `STAND_MAX_STD_DEG` (2°), `stand_ok = 0`: a pessoa se mexeu, refazer.
