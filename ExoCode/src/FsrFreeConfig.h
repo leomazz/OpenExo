@@ -35,8 +35,11 @@
  *  Walk slowly with the motors at zero torque and look at the logged
  *  hip_deg: it must increase when the thigh moves forward.
  */
-#define HIP_FLEXION_SIGN_LEFT   (1.0f)   // CHECK
-#define HIP_FLEXION_SIGN_RIGHT  (1.0f)   // CHECK
+// From LOG002 (2026-12-01): the left AK60v3 angle is lowest at heel strike
+// (maximum flexion) and highest at toe off; the right one the opposite
+// (motors mounted mirrored). CHECK again after the AK60v3 decoding fix.
+#define HIP_FLEXION_SIGN_LEFT   (-1.0f)
+#define HIP_FLEXION_SIGN_RIGHT  (1.0f)
 
 /*
  *  Thigh angle relative to the vertical (flexion positive):
@@ -61,12 +64,16 @@
  *  Quick check: stand still -> logged acc on VERTICAL axis ~ +1 g;
  *  lean the trunk forward -> pelvis_tilt_deg increases.
  */
-#define PELVIS_AXIS_VERTICAL    2      // CHECK
-#define PELVIS_SIGN_VERTICAL    (1.0f) // CHECK
+// From LOG002 (2026-12-01): mean acceleration (0.06, 0.98, 0.06) g -> y is UP.
+// Forward = x (preliminary: best phase agreement in the offline test).
+// Lateral = z with sign -1 (right-handed axes: rotation about -z moves y
+// toward x). CHECK forward/lateral on the bench: lean forward -> tilt increases.
+#define PELVIS_AXIS_VERTICAL    1
+#define PELVIS_SIGN_VERTICAL    (1.0f)
 #define PELVIS_AXIS_FORWARD     0      // CHECK
 #define PELVIS_SIGN_FORWARD     (1.0f) // CHECK
-#define PELVIS_AXIS_LATERAL     1      // CHECK
-#define PELVIS_SIGN_LATERAL     (1.0f) // CHECK
+#define PELVIS_AXIS_LATERAL     2      // CHECK
+#define PELVIS_SIGN_LATERAL     (-1.0f) // CHECK
 
 /* Complementary filter: weight of the gyroscope integration (0..1). */
 #define PELVIS_CF_GYRO_WEIGHT   (0.98f)

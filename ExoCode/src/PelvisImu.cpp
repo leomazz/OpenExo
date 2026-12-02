@@ -19,6 +19,13 @@ namespace pelvis_imu
     void store_message(const float* data, uint8_t len)
     {
         if (len < MSG_LEN) return;
+        // Reject corrupted UART frames (LOG002: ~2% of the samples had values
+        // like 1e38): plausible ranges for a pelvis IMU.
+        for (int i = 0; i < 3; i++)
+        {
+            if (!isfinite(data[i]) || fabsf(data[i]) > 8.0f) { raw.rejected++; return; }
+            if (!isfinite(data[3 + i]) || fabsf(data[3 + i]) > 2000.0f) { raw.rejected++; return; }
+        }
         for (int i = 0; i < 3; i++)
         {
             raw.acc_g[i] = data[i];

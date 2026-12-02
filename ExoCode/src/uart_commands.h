@@ -580,7 +580,11 @@ namespace UART_command_handlers
         }
 
         #if REAL_TIME_I2C
-        real_time_i2c::msg(rx_msg.data, rx_msg.len);
+        {
+            const uint32_t t0 = micros();
+            real_time_i2c::msg(rx_msg.data, rx_msg.len);
+            real_time_i2c::last_send_us = micros() - t0;   // FSR-free: logged (rt_send_us)
+        }
         #else
         handler->UART_msg(rx_msg);
         #endif

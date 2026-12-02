@@ -22,6 +22,7 @@ namespace real_time_i2c
     void msg(float* data, int len);
     bool poll(float* pack_array);
     void init();
+    extern uint32_t last_send_us;   // FSR-free: duration of the last msg() (blocking I2C write)
 };
 
 #endif

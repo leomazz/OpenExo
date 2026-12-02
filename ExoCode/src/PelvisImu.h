@@ -28,6 +28,7 @@ namespace pelvis_imu
         float nano_ms = 0;       // millis() on the Nano when sampled
         uint32_t rx_us = 0;      // micros() on the Teensy when received
         uint32_t count = 0;      // number of messages received
+        uint32_t rejected = 0;   // messages discarded as corrupted
         bool fresh = false;      // set by the UART handler, cleared by update()
     };
 
