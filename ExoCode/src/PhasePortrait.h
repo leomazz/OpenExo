@@ -104,19 +104,18 @@ public:
         _t_prev_us = t_us;
         if (dt <= 0.0f || dt > 0.1f) { dt = 1.0f / _fs_hz; }
 
-        // Track the sampling rate slowly and refresh the filter if it drifts.
-        const float fs_now = 1.0f / dt;
-        _fs_hz += 0.01f * (fs_now - _fs_hz);
-        if (fabsf(_fs_hz - _fs_used) > 0.05f * _fs_used) _update_filter();
-
         // 1. Adaptive low-pass filter (n cascaded first-order sections).
+        // Exact discretisation of the continuous first-order section for the
+        // actual time step (zero-order hold): robust to the irregular control
+        // loop (steps from 0.2 to 14 ms were measured on the exo), and the
+        // phase delay at the gait frequency stays n*atan(1/alpha).
+        const float g = 1.0f - expf(-_wc * dt);
         float x = theta_deg;
         for (int i = 0; i < _p.order; i++)
         {
-            const float y = _b0 * (x + _x1[i]) - _a1 * _y1[i];
+            _y1[i] += g * (x - _y1[i]);
             _x1[i] = x;
-            _y1[i] = y;
-            x = y;
+            x = _y1[i];
         }
         _theta_f_prev = _theta_f;
         _theta_f = x;
@@ -246,13 +245,8 @@ private:
 
     void _update_filter()
     {
-        _fs_used = _fs_hz;
-        float fc = _p.alpha / (_stride_ms * 1e-3f);           // Hz
-        const float nyq = 0.45f * _fs_used;
-        if (fc > nyq) fc = nyq;
-        const float K = tanf(3.14159265f * fc / _fs_used);    // bilinear, pre-warped
-        _b0 = K / (1.0f + K);
-        _a1 = (K - 1.0f) / (K + 1.0f);
+        const float fc = _p.alpha / (_stride_ms * 1e-3f);     // Hz, fc = alpha * gait frequency
+        _wc = 2.0f * 3.14159265f * fc;                        // rad/s
     }
 
     PhasePortraitParams _p;
@@ -260,6 +254,7 @@ private:
     uint32_t _t_prev_us = 0;
     float _fs_hz, _fs_used = 500.0f;
     float _b0 = 0, _a1 = 0;
+    float _wc = 0;
     float _x1[MAX_ORDER], _y1[MAX_ORDER];
     float _theta_f, _theta_f_prev, _dtheta, _dtheta_prev;
     float _min_th, _max_th, _min_dth, _max_dth;

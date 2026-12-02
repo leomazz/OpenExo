@@ -156,11 +156,14 @@ void _CANMotor::read_data()
         CAN* can = can->getInstance();
         int direction_modifier = _motor_data->flip_direction ? -1 : 1;
 
-        CAN_message_t msg = can->read();
-
         // Determine if the motor type is AK60v3 (extended, new format) or old AK (standard, old format)
 		// Background: AK60v3 motors employ a different communication protocol and are handled differently in this context.
         bool is_ak60v3 = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3);
+
+        // FSR-free: take only this motor's newest frame (frames of the other
+        // motors stay stored for them instead of being discarded).
+        CAN_message_t msg;
+        if (!can->read_for((uint8_t)_motor_data->id, is_ak60v3, msg)) return;
     
         // When the motor type is AK60v3
         if (is_ak60v3) {
