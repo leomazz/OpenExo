@@ -34,6 +34,9 @@ namespace datalogger
 
     /** Number of records lost because the ring buffer was full (current file). */
     uint32_t dropped();
+
+    /** True while a log file is open (a trial is being recorded). */
+    bool is_open();
 }
 
 #endif

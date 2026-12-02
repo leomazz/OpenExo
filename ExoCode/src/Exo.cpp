@@ -11,6 +11,7 @@
 #include "Logger.h"
 #include "PelvisImu.h"
 #include "DataLoggerSD.h"
+#include "SdDownload.h"
 
 //#define EXO_DEBUG  //Uncomment if you want the debug statements to print to serial monitor
 
@@ -127,6 +128,7 @@ bool Exo::run()
         //SD-card data logger (only active during a trial)
         #if defined(ARDUINO_TEENSY41)
             datalogger::run(data, (uint32_t)delta_t);
+            sd_download::poll(data);   //USB download of the logs (only with the trial stopped)
         #endif
 
         delta_t = 0;

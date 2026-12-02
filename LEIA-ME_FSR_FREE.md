@@ -88,6 +88,25 @@ Com `AK60V3_SERVO_FEEDBACK = 1`: posição = int16 × 0,1°, velocidade = int16 
 5. Na GUI, tela **Sensors**: o ângulo do quadril aumenta na flexão? Com torque comandado positivo, i·kt fica positivo e acompanha o Desired?
 6. Parar o trial no app antes de desligar (fecha o arquivo).
 
+## Baixar os logs pelo cabo USB (sem tirar o cartão)
+
+Com o trial parado no app (motores desligados), a Teensy envia os `LOGnnn.BIN` do cartão SD pelo cabo USB.
+
+1. Ligar o cabo USB da Teensy no PC. O exo pode ficar ligado e conectado ao app; só o trial precisa estar parado.
+2. Fechar o Serial Monitor do Arduino IDE. Só um programa pode usar a porta.
+3. `pip install pyserial` (uma vez).
+4. Rodar, trocando COM5 pela porta da Teensy (Gerenciador de Dispositivos → Portas COM):
+   ```
+   python tools/oex_sd_download.py COM5 --out dados
+   ```
+   O script lista os arquivos do cartão, copia os `LOG*.BIN` que ainda não estão na pasta e confere cada cópia por CRC-32.
+   - `--list`: só lista os arquivos.
+   - `--delete`: apaga do cartão cada log depois de copiado e conferido.
+
+Velocidade: limitada pelo cartão e pelo USB. Um trial de 10 min (~110 MB) deve levar menos de 1 min, mas isso ainda não foi medido. Durante a cópia o laço de controle fica parado; por isso a Teensy recusa o comando com o trial em andamento (`OEXERR stop_the_trial_first`).
+
+Pelo app (BLE) não compensa: o BLE do Nano transmite poucos kB/s, e 100 MB levariam horas.
+
 ## Ler os dados
 
 ```
@@ -145,6 +164,6 @@ Torque do quadril = 0 enquanto o estimador não for válido: menos de 2 passadas
 
 ## Arquivos
 
-Novos: `SDCard/hipControllers/fcNoFSR.csv`, `FsrFreeConfig.h`, `PhasePortrait.h`, `PelvisImu.h/.cpp`, `DataLoggerSD.h/.cpp`, `SdOnce.h`, `tools/oexlog_to_csv.py`, `Python_GUI/pages/BioFeedback4FsrPage.py`, `Python_GUI/pages/SensorsPage.py`, `Documentation/Figures/fsr_free/*.png`.
+Novos: `SDCard/hipControllers/fcNoFSR.csv`, `SdDownload.h/.cpp`, `tools/oex_sd_download.py`, `FsrFreeConfig.h`, `PhasePortrait.h`, `PelvisImu.h/.cpp`, `DataLoggerSD.h/.cpp`, `SdOnce.h`, `tools/oexlog_to_csv.py`, `Python_GUI/pages/BioFeedback4FsrPage.py`, `Python_GUI/pages/SensorsPage.py`, `Documentation/Figures/fsr_free/*.png`.
 Alterados: `ExoCode.ino`, `Exo.cpp`, `Side.h/.cpp`, `SideData.h`, `JointData.h`, `Joint.cpp`, `MotorData.h`, `Motor.cpp`, `uart_commands.h`, `ParamsFromSD.cpp/.h`, `ListCtrlParams.cpp`, `ParseIni.cpp/.h`, `ControllerData.h/.cpp`, `Joint.h`, `PlottingTitles.h`, `SDCard/config.ini` (comentário), `Python_GUI/MainWindow.py`, `Python_GUI/pages/ActiveTrialPage.py`, `Python_GUI/pages/__init__.py`.
 Diferenças completas: `fsr_free.patch`.

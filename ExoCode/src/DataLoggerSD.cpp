@@ -105,6 +105,7 @@ namespace datalogger
     static uint32_t _records = 0;
 
     uint32_t dropped() { return _dropped; }
+    bool is_open() { return _open; }
 
     static void _write_header()
     {
