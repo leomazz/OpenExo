@@ -4,15 +4,15 @@
 
 namespace rt_data 
 {
-    static int BILATERAL_HIP_ANKLE_RT_LEN = 11;
-    static int BILATERAL_ANKLE_RT_LEN = 11;
-    static int BILATERAL_HIP_RT_LEN = 11;
-    static int BILATERAL_ELBOW_RT_LEN = 11;
-    static int BILATERAL_HIP_ELBOW_RT_LEN = 11;
-    static int BILATERAL_ANKLE_ELBOW_RT_LEN = 11;
-    static int BILATERAL_ARM_RT_LEN = 11;
+    static const int BILATERAL_HIP_ANKLE_RT_LEN = 11;
+    static const int BILATERAL_ANKLE_RT_LEN = 11;
+    static const int BILATERAL_HIP_RT_LEN = 11;
+    static const int BILATERAL_ELBOW_RT_LEN = 11;
+    static const int BILATERAL_HIP_ELBOW_RT_LEN = 11;
+    static const int BILATERAL_ANKLE_ELBOW_RT_LEN = 11;
+    static const int BILATERAL_ARM_RT_LEN = 11;
     static const uint8_t len = BILATERAL_HIP_ANKLE_RT_LEN;
-    static float* float_values = new float(len);
+    static float float_values[len];   // was new float(len): ONE float
 
     static bool new_rt_msg = false;
 };
