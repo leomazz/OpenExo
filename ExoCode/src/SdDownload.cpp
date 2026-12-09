@@ -66,25 +66,67 @@ namespace sd_download
         Serial.println("OEXLSEND");
     }
 
-    static void _get(const char* name)
+    /* Write all n bytes to the USB serial port. The Teensy USB serial drops
+     * data when the PC does not read for ~120 ms (TX timeout of the core):
+     * write only what fits in the USB buffer and wait for room, up to 2 s. */
+    static bool _write_all(const uint8_t* p, int n)
     {
+        uint32_t t0 = millis();
+        while (n > 0)
+        {
+            int room = Serial.availableForWrite();
+            if (room <= 0)
+            {
+                if (millis() - t0 > 2000) return false;
+                yield();
+                continue;
+            }
+            const int k = room < n ? room : n;
+            const int w = Serial.write(p, k);
+            if (w > 0) { p += w; n -= w; t0 = millis(); }
+            else if (millis() - t0 > 2000) return false;
+        }
+        return true;
+    }
+
+    /* OEX GET <name> [<offset> <length>]: sends the whole file, or only a
+     * range, so the PC can fetch a large file in chunks and retry a bad one. */
+    static void _get(const char* args)
+    {
+        char name[64];
+        unsigned long off = 0, req = 0;
+        const int nf = sscanf(args, "%63s %lu %lu", name, &off, &req);
+        if (nf < 1) { Serial.println("OEXERR bad_args"); return; }
+
         FsFile f;
         if (!f.open(&SD.sdfs, name, O_RDONLY)) { Serial.println("OEXERR not_found"); return; }
-        const uint64_t size = f.fileSize();
+        const uint64_t fsize = f.fileSize();
+        if (off > fsize) off = fsize;
+        uint64_t len = fsize - off;
+        if (nf == 3 && req < len) len = req;
+        if (off > 0 && !f.seekSet(off)) { f.close(); Serial.println("OEXERR seek"); return; }
+
         Serial.print("OEXDATA "); Serial.print(name); Serial.print(' ');
-        Serial.println((unsigned long)size);
+        Serial.print((unsigned long)len); Serial.print(' ');
+        Serial.println((unsigned long)off);
         uint32_t crc = 0xFFFFFFFFUL;
-        uint64_t left = size;
+        uint64_t left = len;
+        bool ok = true;
         while (left > 0)
         {
             const int n = f.read(buf, left > sizeof(buf) ? sizeof(buf) : (size_t)left);
-            if (n <= 0) break;
+            if (n <= 0) { ok = false; break; }
             crc = _crc32_update(crc, buf, n);
-            Serial.write(buf, n);
+            if (!_write_all(buf, n)) { ok = false; break; }
             left -= n;
         }
         f.close();
         Serial.flush();
+        if (!ok)
+        {
+            Serial.println("\nOEXERR transfer_failed");
+            return;
+        }
         Serial.print("\nOEXEND ");
         Serial.println(crc ^ 0xFFFFFFFFUL, HEX);
     }

@@ -4,8 +4,11 @@
  *
  * Text commands on the USB serial port (any baud rate), one per line:
  *   OEX LS            -> "OEXF <name> <bytes>" per file, then "OEXLSEND"
- *   OEX GET <name>    -> "OEXDATA <name> <bytes>", the raw bytes,
- *                        then "OEXEND <crc32 hex>"
+ *   OEX GET <name> [<offset> <length>]
+ *                     -> "OEXDATA <name> <bytes> <offset>", the raw bytes,
+ *                        then "OEXEND <crc32 hex>" of those bytes
+ *                        (or "OEXERR transfer_failed"); the PC fetches
+ *                        large files in chunks and retries a bad chunk
  *   OEX DEL <name>    -> "OEXDELOK <name>" (only LOG*.BIN files)
  * Errors are answered with "OEXERR <reason>".
  *
