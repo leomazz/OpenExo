@@ -36,6 +36,7 @@
     X(imu_count,           (float)pelvis_imu::raw.count) \
     X(imu_rejected,        (float)pelvis_imu::raw.rejected) \
     X(rt_send_us,          (float)real_time_i2c::last_send_us) \
+    X(rt_stream_on,        (float)real_time_i2c::stream_enabled) \
     X(imu_age_us,          (float)(pelvis_imu::state.age_us > 1e7 ? 1e7 : pelvis_imu::state.age_us)) \
     X(imu_ok,              (float)pelvis_imu::state.ok) \
     X(pelvis_tilt_deg,     pelvis_imu::state.tilt_deg) \

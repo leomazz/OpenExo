@@ -40,6 +40,7 @@ class ActiveTrialPage(QtWidgets.QWidget):
     csvPreambleChanged = QtCore.Signal(str)
     loggerStartRequested = QtCore.Signal()
     loggerStopRequested = QtCore.Signal()
+    liveStreamToggled = QtCore.Signal(bool)   # FSR-free: True = stream on
     sdDownloadRequested = QtCore.Signal()
 
     def __init__(self, parent=None):
@@ -73,7 +74,7 @@ class ActiveTrialPage(QtWidgets.QWidget):
             self.btn_set_preamble, self.btn_update_controller, self.btn_bio_feedback, self.btn_bio_feedback_4fsr, self.btn_sensors,
             self.btn_ml, self.btn_recal_fsr, self.btn_send_preset_fsr, self.btn_recal_torque,
             self.btn_mark, self.btn_pause_play,
-            self.btn_logger_start, self.btn_logger_stop, self.btn_sd_download,
+            self.btn_logger_start, self.btn_logger_stop, self.btn_sd_download, self.btn_live,
         ]
         target_width = None
         try:
@@ -95,6 +96,10 @@ class ActiveTrialPage(QtWidgets.QWidget):
             except Exception:
                 base_style = ""
             btn.setStyleSheet(f"{base_style} font-size: {new_font_size}pt;")
+
+        # FSR-free: keep the live-stream button red while paused
+        self._live_base_style = self.btn_live.styleSheet()
+        self._apply_live_style(self.btn_live.isChecked())
 
         self.btn_end_trial.setMinimumHeight(int(new_btn_height * 1.25))
         self.btn_pause_play.setMinimumHeight(int(new_btn_height * 1.1))
@@ -210,6 +215,18 @@ class ActiveTrialPage(QtWidgets.QWidget):
         self.btn_sd_download = QtWidgets.QPushButton("Baixar logs (USB)")
         controls.addWidget(self.btn_sd_download)
 
+        # FSR-free: pause the live stream (frees the Teensy loop and the Nano;
+        # the SD logger keeps recording). Checked = stream ON.
+        self.btn_live = QtWidgets.QPushButton()
+        self.btn_live.setCheckable(True)
+        self.btn_live.setChecked(True)
+        self.btn_live.setToolTip(
+            "Desligada: a Teensy para de enviar os dados ao vivo (gráficos param),\n"
+            "o laço de controle e o Nano ficam livres. O logger no SD continua gravando."
+        )
+        controls.addWidget(self.btn_live)
+        self._apply_live_style(True)
+
         controls.addWidget(create_separator())
 
         # ═══════ ADVANCED ═══════
@@ -312,6 +329,7 @@ class ActiveTrialPage(QtWidgets.QWidget):
         self.btn_logger_start.clicked.connect(self.loggerStartRequested.emit)
         self.btn_logger_stop.clicked.connect(self.loggerStopRequested.emit)
         self.btn_sd_download.clicked.connect(self.sdDownloadRequested.emit)
+        self.btn_live.toggled.connect(self._on_live_toggled)
 
         # Apply consistent button styling
         buttons = [
@@ -319,9 +337,11 @@ class ActiveTrialPage(QtWidgets.QWidget):
             self.btn_set_preamble, self.btn_update_controller, self.btn_bio_feedback, self.btn_bio_feedback_4fsr, self.btn_sensors,
             self.btn_ml, self.btn_recal_fsr, self.btn_send_preset_fsr, self.btn_recal_torque,
             self.btn_mark, self.btn_pause_play,
-            self.btn_logger_start, self.btn_logger_stop, self.btn_sd_download,
+            self.btn_logger_start, self.btn_logger_stop, self.btn_sd_download, self.btn_live,
         ]
         apply_button_style_batch(buttons, height=UIConfig.BTN_HEIGHT_SMALL, padding="6px 10px")
+        self._live_base_style = self.btn_live.styleSheet()
+        self._apply_live_style(self.btn_live.isChecked())
         
         # Set size policy for all buttons
         for btn in buttons:
@@ -378,6 +398,26 @@ class ActiveTrialPage(QtWidgets.QWidget):
             self.btn_update_controller.setEnabled(bool(enabled))
         except Exception:
             pass
+
+    def _apply_live_style(self, on: bool):
+        base = getattr(self, "_live_base_style", "")
+        if on:
+            self.btn_live.setText("Transmissão ao vivo: LIGADA")
+            self.btn_live.setStyleSheet(base)
+        else:
+            self.btn_live.setText("Ao vivo DESLIGADO (clique p/ ligar)")
+            self.btn_live.setStyleSheet(base + " background-color: #c03030; color: white; font-weight: bold;")
+
+    def _on_live_toggled(self, on: bool):
+        self._apply_live_style(on)
+        self.liveStreamToggled.emit(on)
+
+    def set_live_stream(self, on: bool):
+        """Set the button state without emitting (e.g., after a new connection)."""
+        self.btn_live.blockSignals(True)
+        self.btn_live.setChecked(on)
+        self.btn_live.blockSignals(False)
+        self._apply_live_style(on)
 
     def set_logger_status(self, status: dict):
         """Show the SD logger status received from the Teensy."""

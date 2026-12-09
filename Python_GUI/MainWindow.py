@@ -111,6 +111,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.trial_page.loggerStartRequested.connect(self._on_logger_start)
         self.trial_page.loggerStopRequested.connect(self._on_logger_stop)
         self.trial_page.sdDownloadRequested.connect(self._on_sd_download)
+        self.trial_page.liveStreamToggled.connect(self._on_live_stream_toggled)
         self._sd_thread = None
         self._sd_worker = None
 
@@ -470,6 +471,20 @@ class MainWindow(QtWidgets.QMainWindow):
     # ------------------------------------------------------------------
     # FSR-free: SD logger on the Teensy
     # ------------------------------------------------------------------
+    @QtCore.Slot(bool)
+    def _on_live_stream_toggled(self, on: bool):
+        self.logger.info(f"Live stream {'ON' if on else 'OFF'} requested")
+        self.qt_dev.setLiveStream(on)
+
+    def _resync_live_stream(self):
+        """After a new connection the button shows ON; re-send ON so the Teensy
+        matches (it may still be paused from a previous session)."""
+        try:
+            self.trial_page.set_live_stream(True)
+            self.qt_dev.setLiveStream(True)
+        except Exception as e:
+            self.logger.error(f"Live stream resync failed: {e}")
+
     @QtCore.Slot()
     def _on_logger_start(self):
         self.logger.info("Start SD logger requested")
@@ -1075,6 +1090,8 @@ class MainWindow(QtWidgets.QMainWindow):
     @QtCore.Slot(str, str)
     def _on_dev_connected(self, name: str, addr: str):
         self.logger.info(f"Device connected: {name} {addr}")
+        # FSR-free: live stream back ON a few seconds after connecting (after the handshake)
+        QtCore.QTimer.singleShot(3000, self._resync_live_stream)
         # Clear stale **saved** prefs only; do not wipe handshake matrix (handshake can
         # arrive before this slot — _destroy_controller_db would erase it → Basic-only UI).
         try:

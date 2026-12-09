@@ -146,7 +146,8 @@ bool Exo::run()
         uint16_t exo_status = data->get_status();
         const bool correct_status = (exo_status == status_defs::messages::trial_on) || (exo_status == status_defs::messages::fsr_calibration) || (exo_status == status_defs::messages::fsr_refinement) || (exo_status == status_defs::messages::error);
         
-        if ((rt_delta_t >= BLE_times::_real_time_msg_delay) && (correct_status))
+        // FSR-free: the GUI can pause the stream (real_time_i2c::stream_enabled); the SD logger is not affected
+        if ((rt_delta_t >= BLE_times::_real_time_msg_delay) && (correct_status) && real_time_i2c::stream_enabled)
         {
             #ifdef EXO_DEBUG
                 logger::print("Exo::run->Sending Real Time Message: ");

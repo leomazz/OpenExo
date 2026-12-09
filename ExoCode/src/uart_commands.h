@@ -4,6 +4,7 @@
 #include "PelvisImu.h"
 #if defined(ARDUINO_TEENSY41)
 #include "DataLoggerSD.h"
+#include "RealTimeI2C.h"
 #endif
 #include "Arduino.h"
 #include "UARTHandler.h"
@@ -58,6 +59,7 @@ namespace UART_command_names
     static const uint8_t update_logger_ctrl = 0x1D;  // FSR-free: Nano -> Teensy, data[0] = 1 start / 0 stop SD logger
     static const uint8_t update_logger_status = 0x1E; // FSR-free: Teensy -> Nano, SD logger status (see DataLoggerSD.h)
     static const uint8_t update_cal_result = 0x1F;   // FSR-free: Teensy -> Nano, result of the standing calibration
+    static const uint8_t update_rt_stream = 0x20;    // FSR-free: Nano -> Teensy, data[0] = 1 send / 0 pause the real-time data
 };
 
 /* Status sent to the Nano (UART update_logger_status), then to the GUI (BLE 'b'):
@@ -901,6 +903,13 @@ namespace UART_command_utils
             #if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
                 pelvis_imu::store_message(msg.data, msg.len);
             #endif
+            return;
+        }
+
+        // FSR-free: pause/resume the real-time stream from the GUI button
+        if (msg.command == UART_command_names::update_rt_stream)
+        {
+            if (msg.len >= 1) real_time_i2c::stream_enabled = (msg.data[0] > 0.5f);
             return;
         }
 

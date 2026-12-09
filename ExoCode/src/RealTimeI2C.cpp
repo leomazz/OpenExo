@@ -59,6 +59,7 @@ static void _pack(uint8_t msg_id, uint8_t len, float *data, uint8_t *data_to_pac
 }
 
 uint32_t real_time_i2c::last_send_us = 0;
+bool real_time_i2c::stream_enabled = true;   // on at power-up
 
 void real_time_i2c::msg(float* data, int len)
 {
