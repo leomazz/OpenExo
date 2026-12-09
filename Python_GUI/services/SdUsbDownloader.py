@@ -105,6 +105,7 @@ class SdUsbDownloadWorker(QtCore.QObject):
                     if line.startswith("OEXF "):
                         _, name, size = line.split(" ", 2)
                         files[name] = int(size)
+                        _sizes[name] = int(size)
                 logs = sorted(n for n in files if n.upper().startswith("LOG") and n.upper().endswith(".BIN"))
                 if not logs:
                     self.message.emit("No LOG*.BIN files on the SD card.")
@@ -126,33 +127,91 @@ class SdUsbDownloadWorker(QtCore.QObject):
             self.failed.emit(str(e))
 
     def _get(self, port, name, dest):
-        _command(port, "OEX GET " + name)
-        line = _read_line(port)
-        _check_error(line)
-        size = int(line.split(" ", 2)[2])
+        """Fetch the file in chunks; each chunk is CRC-checked and retried."""
+        size = None
         tmp = dest + ".part"
-        crc = 0
         got = 0
         last_emit = 0.0
         with open(tmp, "wb") as f:
-            while got < size:
+            while size is None or got < size:
                 if self._cancel:
                     break
-                chunk = port.read(min(65536, size - got))
-                if not chunk:
-                    continue
-                f.write(chunk)
-                crc = zlib.crc32(chunk, crc)
-                got += len(chunk)
+                data, total = None, None
+                for attempt in range(MAX_RETRIES):
+                    try:
+                        data, total = _get_chunk(port, name, got, CHUNK_BYTES)
+                        break
+                    except (TimeoutError, ChunkError) as e:
+                        self.message.emit(f"{name}: retrying at {got/1e6:.1f} MB ({e})")
+                        _drain(port)
+                if data is None:
+                    raise RuntimeError(f"{name}: transfer failed at {got/1e6:.1f} MB after {MAX_RETRIES} attempts")
+                if size is None:
+                    size = got + total   # total = bytes from this offset to the end of file
+                f.write(data)
+                got += len(data)
                 now = time.time()
-                if now - last_emit > 0.1 or got == size:
+                if now - last_emit > 0.1 or got >= size:
                     self.progress.emit(name, got, size)
                     last_emit = now
+                if len(data) == 0:
+                    break
         if self._cancel:
             os.remove(tmp)
             raise RuntimeError("Download cancelled")
-        end = _read_line(port, 30)
-        if not end.startswith("OEXEND ") or int(end.split(" ")[1], 16) != (crc & 0xFFFFFFFF):
-            os.remove(tmp)
-            raise RuntimeError(f"{name}: transfer error (CRC), file discarded. Try again.")
         os.replace(tmp, dest)
+
+
+CHUNK_BYTES = 1 << 20      # 1 MB per request
+MAX_RETRIES = 5
+CHUNK_TIMEOUT_S = 10.0
+
+
+class ChunkError(Exception):
+    pass
+
+
+def _drain(port, quiet_s=0.3):
+    """Discard whatever is still arriving (a failed chunk) before retrying."""
+    end = time.time() + 5.0
+    last = time.time()
+    while time.time() < end and time.time() - last < quiet_s:
+        if port.read(65536):
+            last = time.time()
+    port.reset_input_buffer()
+
+
+def _get_chunk(port, name, offset, length):
+    """One ranged GET. Returns (bytes, bytes_left_in_file_from_offset)."""
+    # Ask for the remaining size first time through: the firmware clamps length.
+    _command(port, f"OEX GET {name} {offset} {length}")
+    line = _read_line(port)
+    _check_error(line)
+    parts = line.split(" ")
+    if parts[0] != "OEXDATA" or len(parts) < 4:
+        raise ChunkError("unexpected header")
+    n = int(parts[2])
+    buf = bytearray()
+    deadline = time.time() + CHUNK_TIMEOUT_S
+    while len(buf) < n:
+        chunk = port.read(min(65536, n - len(buf)))
+        if chunk:
+            buf += chunk
+            deadline = time.time() + CHUNK_TIMEOUT_S
+        elif time.time() > deadline:
+            raise TimeoutError("data stopped")
+    end = _read_line(port, CHUNK_TIMEOUT_S)
+    if end.startswith("OEXERR"):
+        raise ChunkError(end)
+    if not end.startswith("OEXEND ") or int(end.split(" ")[1], 16) != (zlib.crc32(buf) & 0xFFFFFFFF):
+        raise ChunkError("CRC")
+    remaining = _remaining(port, name, offset, n)
+    return bytes(buf), remaining
+
+
+_sizes = {}
+
+
+def _remaining(port, name, offset, n):
+    """Bytes from offset to the end of file, from the size listed by OEX LS."""
+    return _sizes.get(name, offset + n) - offset
