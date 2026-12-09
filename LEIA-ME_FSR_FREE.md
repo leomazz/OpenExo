@@ -94,8 +94,9 @@ Base: CubeMars "V3 Drive Software User Manual" V1.0.1.
    - CAN Mode: **Periodic Feedback**
    - CAN Bitrate: **1 Mbps** (o mesmo da Teensy)
    - CAN Fdb Rate: **500 Hz** (era 50 Hz; o laço da Teensy é 500 Hz; mais que isso só ocupa o barramento)
-   - CAN ID: não mudar (65 esquerdo, 33 direito)
-   - Timeout: **100 ms**
+   - CAN ID: não mudar (65 esquerdo, 33 direito, como no guia OpenExo)
+   - Advanced: não gravar. O guia OpenExo (AK60v1.1, CubeMarsTool V1.32) usa limite de corrente 13,5 A e FW 13 A; no V3 os campos são outros, só comparar após o Read.
+   - Timeout: **0 / desligado** (guia OpenExo "Configuring the Motors": timeout diferente de 0 atrapalha o modo bilateral; se o campo não aceitar 0, deixar o valor lido)
    - **Write**, desligar e ligar, **Read** de novo para conferir.
 3. Anote o "Pole Pairs" lido e corrija `AK60V3_POLE_PAIRS` (só afeta a velocidade gravada).
 
