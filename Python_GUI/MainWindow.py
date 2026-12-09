@@ -497,12 +497,17 @@ class MainWindow(QtWidgets.QMainWindow):
 
     @QtCore.Slot(dict)
     def _on_logger_status(self, status: dict):
+        self._logger_open = bool(status.get("open"))
         self.trial_page.set_logger_status(status)
 
     @QtCore.Slot()
     def _on_sd_download(self):
         """Copy LOG*.BIN from the Teensy SD card through the USB cable."""
         if self._sd_thread is not None:
+            return
+        if getattr(self, "_logger_open", False):
+            QtWidgets.QMessageBox.information(self, "Baixar logs (USB)",
+                "O logger está gravando. Clique em Encerrar logger (e pare o trial) antes de baixar.")
             return
         if not pyserial_available():
             QtWidgets.QMessageBox.warning(self, "Baixar logs (USB)",
@@ -534,12 +539,31 @@ class MainWindow(QtWidgets.QMainWindow):
         self._sd_worker = SdUsbDownloadWorker(port, dest, delete)
         self._sd_worker.moveToThread(self._sd_thread)
         self._sd_thread.started.connect(self._sd_worker.run)
+        # The worker runs in another thread: connect its signals to slots of this
+        # window (queued to the GUI thread). Lambdas would run in the worker thread
+        # and touch widgets from there, which freezes the GUI.
+        self._sd_dest = dest
         self._sd_worker.progress.connect(self._on_sd_progress)
-        self._sd_worker.message.connect(lambda m: self._sd_progress.setLabelText(m))
-        self._sd_worker.finished.connect(lambda files: self._on_sd_done(files, dest, None))
-        self._sd_worker.failed.connect(lambda err: self._on_sd_done([], dest, err))
-        self._sd_progress.canceled.connect(self._sd_worker.cancel)
+        self._sd_worker.message.connect(self._on_sd_message)
+        self._sd_worker.finished.connect(self._on_sd_finished)
+        self._sd_worker.failed.connect(self._on_sd_failed)
+        self._sd_thread.finished.connect(self._sd_worker.deleteLater)
+        # Cancel sets a flag directly (the worker thread is busy and has no event loop running)
+        worker = self._sd_worker
+        self._sd_progress.canceled.connect(lambda: worker.cancel())
         self._sd_thread.start()
+
+    @QtCore.Slot(str)
+    def _on_sd_message(self, text: str):
+        self._sd_progress.setLabelText(text)
+
+    @QtCore.Slot(list)
+    def _on_sd_finished(self, files: list):
+        self._on_sd_done(files, self._sd_dest, None)
+
+    @QtCore.Slot(str)
+    def _on_sd_failed(self, error: str):
+        self._on_sd_done([], self._sd_dest, error)
 
     @QtCore.Slot(str, int, int)
     def _on_sd_progress(self, name: str, got: int, size: int):
