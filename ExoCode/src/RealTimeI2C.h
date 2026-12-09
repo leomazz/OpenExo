@@ -23,6 +23,7 @@ namespace real_time_i2c
     bool poll(float* pack_array);
     void init();
     extern uint32_t last_send_us;   // FSR-free: duration of the last msg() (blocking I2C write)
+    extern bool stream_enabled;     // FSR-free: false = GUI paused the real-time stream (no I2C send, no BLE)
 };
 
 #endif

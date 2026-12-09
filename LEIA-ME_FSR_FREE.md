@@ -93,7 +93,7 @@ Base: CubeMars "V3 Drive Software User Manual" V1.0.1.
 2. Basic → Application Configuration:
    - CAN Mode: **Periodic Feedback**
    - CAN Bitrate: **1 Mbps** (o mesmo da Teensy)
-   - CAN Fdb Rate: **500 Hz** (era 50 Hz; o laço da Teensy é 500 Hz; mais que isso só ocupa o barramento)
+   - CAN Fdb Rate: **1000 Hz** (era 50 Hz; com o laço da Teensy a ~500 Hz, toda volta recebe um quadro novo; barramento ~40–47% ocupado)
    - CAN ID: não mudar (65 esquerdo, 33 direito, como no guia OpenExo)
    - Advanced: não gravar. O guia OpenExo (AK60v1.1, CubeMarsTool V1.32) usa limite de corrente 13,5 A e FW 13 A; no V3 os campos são outros, só comparar após o Read.
    - Timeout: **0 / desligado** (guia OpenExo "Configuring the Motors": timeout diferente de 0 atrapalha o modo bilateral; se o campo não aceitar 0, deixar o valor lido)
@@ -126,6 +126,15 @@ Tela do trial, seção **SD Logger (Teensy)**:
 - **Gravação automática:** com `DATALOG_AUTO_WITH_TRIAL = 1` (padrão), o logger também grava sozinho durante o trial, como antes. Com 0, só grava pelos botões.
 
 Caminho dos comandos: GUI → BLE (`J` inicia, `K` encerra) → Nano → UART (0x1D) → Teensy. Status: Teensy → UART (0x1E) → Nano → BLE (`b`) → GUI.
+
+## Pausar a transmissão ao vivo (botão na GUI)
+
+Na tela do trial, seção "SD Logger (Teensy)": botão **Transmissão ao vivo**.
+- Desligado (botão vermelho): a Teensy para de enviar os dados de tempo real ao Nano (sem I2C no laço) e o Nano para de mandá-los por BLE. Os gráficos param; o logger no SD continua gravando tudo.
+- Status e status do logger continuam chegando.
+- Ao conectar, a GUI religa a transmissão (3 s depois). A Teensy liga a transmissão ao ser energizada.
+- No log: campo `rt_stream_on` (1 ligado, 0 pausado).
+- Comandos BLE: 'V' liga, 'Y' desliga; UART 0x20.
 
 ## Baixar os logs pelo cabo USB (sem tirar o cartão)
 

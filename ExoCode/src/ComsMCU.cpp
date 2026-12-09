@@ -343,6 +343,12 @@ void ComsMCU::_process_complete_gui_command(BleMessage* msg)
     case ble_names::logger_stop:
         _send_logger_ctrl(false);
         break;
+    case ble_names::live_on:
+        _send_rt_stream(true);
+        break;
+    case ble_names::live_off:
+        _send_rt_stream(false);
+        break;
     default:
         logger::println("ComsMCU::_process_complete_gui_command->No case for command!", LogLevel::Error);
         break;
@@ -411,6 +417,16 @@ void ComsMCU::_send_logger_ctrl(bool start)
     tx_msg.joint_id = 0;
     tx_msg.len = 1;
     tx_msg.data[0] = start ? 1.0f : 0.0f;
+    UARTHandler::get_instance()->UART_msg(tx_msg);
+}
+
+void ComsMCU::_send_rt_stream(bool on)
+{
+    UART_msg_t tx_msg;
+    tx_msg.command = UART_command_names::update_rt_stream;
+    tx_msg.joint_id = 0;
+    tx_msg.len = 1;
+    tx_msg.data[0] = on ? 1.0f : 0.0f;
     UARTHandler::get_instance()->UART_msg(tx_msg);
 }
 

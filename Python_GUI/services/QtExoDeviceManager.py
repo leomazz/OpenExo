@@ -765,6 +765,16 @@ class QtExoDeviceManager(QtCore.QObject):
         """FSR-free: stop the SD-card logger on the Teensy (BLE 'K')."""
         self._send_simple_command(b"K", "Stop logger command sent")
 
+    @QtCore.Slot(bool)
+    def setLiveStream(self, on: bool):
+        """FSR-free: resume (BLE 'V') or pause (BLE 'Y') the real-time stream.
+        Paused, the Teensy stops the I2C send to the Nano and the Nano stops the
+        BLE real-time messages; the SD logger keeps recording at full rate."""
+        if on:
+            self._send_simple_command(b"V", "Live stream ON command sent")
+        else:
+            self._send_simple_command(b"Y", "Live stream OFF command sent")
+
     def _send_simple_command(self, payload: bytes, log_text: str):
         if not self._ensure_connected():
             return

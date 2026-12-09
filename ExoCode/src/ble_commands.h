@@ -54,6 +54,8 @@ namespace ble_names
     static const char reset_system      = 'Z';
     static const char logger_start      = 'J';   // FSR-free: start the SD logger
     static const char logger_stop       = 'K';   // FSR-free: stop the SD logger
+    static const char live_on           = 'V';   // FSR-free: resume the real-time stream (Teensy -> Nano -> GUI)
+    static const char live_off          = 'Y';   // FSR-free: pause the real-time stream (frees the Teensy loop and the Nano)
 
     //Sending Commands (Firmware->GUI)
     static const char send_real_time_data = '?';
@@ -93,6 +95,8 @@ namespace ble
         {ble_names::reset_system,       0},
         {ble_names::logger_start,       0},
         {ble_names::logger_stop,        0},
+        {ble_names::live_on,            0},
+        {ble_names::live_off,           0},
         
         //Sending Commands
         {ble_names::send_batt,              1},
