@@ -170,4 +170,34 @@
 #define AK60V3_POLE_PAIRS        (14.0f) // CHECK (manual); only affects the logged velocity
 #define AK60V3_GEAR_RATIO        (6.0f)  // internal reduction; only affects the logged velocity
 
+/* ------------------------------------------------------------------------
+ * 8) AK60v3 protocol per CubeMars "V3 Drive Software User Manual" V1.0.1
+ * ------------------------------------------------------------------------
+ *  - Feedback frames: extended ID = function<<8 | drive ID. 0x29 = state
+ *    (periodic, 1-2000 Hz, set in the CubeMars tool), 0x2C = start-up frame
+ *    (payload 0xFA..0xFD, NOT a state sample) (manual p. 34).
+ *  - byte 7 = error code: 0 ok, 1 motor over-temp, 2 over-current,
+ *    3 over-voltage, 4 under-voltage, 5 encoder, 6 MOSFET over-temp,
+ *    7 stall (p. 35); 0x77 = disable acknowledge (p. 29).
+ *  - MIT command torque field: output torque in N.m, range +-12 for the
+ *    AK60-6; position +-12.56 rad; speed +-60 rad/s (table p. 31).
+ */
+#define AK60V3_MIT_TORQUE_FIELD  1       // 1: send torque (N.m, +-12) as the manual; 0: original (current on +-10.3 A, ~+5% torque)
+#define AK60V3_T_MAX_NM          (12.0f)
+#define AK60V3_P_MAX_RAD         (12.56f)
+#define AK60V3_V_MAX_RADS        (60.0f)
+#define AK60V3_FN_STATE          (0x29)
+#define AK60V3_FN_STARTUP        (0x2C)
+#define AK60V3_DISABLE_ACK       (0x77)
+#define AK60V3_ERR_TRIP_FRAMES   (5)     // consecutive frames with error 1..7 -> motor error (torque off)
+
+/* CAN: read the motor feedback also while the motor is disabled, so the
+ * encoder is logged without torque (original code read only when enabled). */
+#define CAN_READ_WHEN_DISABLED   1
+
+/* Teensy -> Nano real-time I2C. At 100 kHz each 24-byte send blocked the
+ * loop ~4.4 ms (LOG004-006). 400 kHz is within the I2C fast mode of both
+ * MCUs; set back to 100000 if the GUI stops receiving data. */
+#define RT_I2C_CLOCK_HZ          (400000)
+
 #endif

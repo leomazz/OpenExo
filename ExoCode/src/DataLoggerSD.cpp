@@ -65,6 +65,9 @@
     X(P##can_b6,              (float)S.hip.motor.can_b6) \
     X(P##can_b7,              (float)S.hip.motor.can_b7) \
     X(P##can_rx_count,        (float)S.hip.motor.can_rx_count) \
+    X(P##can_fn,              (float)S.hip.motor.can_fn) \
+    X(P##can_skipped,         (float)S.hip.motor.can_skipped) \
+    X(P##can_age_ms,          (float)(millis() - S.hip.motor.can_last_rx_ms)) \
     X(P##setpoint,            S.hip.controller.setpoint) \
     X(P##ff_setpoint,         S.hip.controller.ff_setpoint) \
     X(P##torque_reading,      S.hip.torque_reading) \
