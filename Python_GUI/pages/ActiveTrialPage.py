@@ -395,6 +395,8 @@ class ActiveTrialPage(QtWidgets.QWidget):
             color = ""
         self.lbl_logger.setText(text)
         self.lbl_logger.setStyleSheet(f"color: {color};" if color else "")
+        # The Teensy refuses the USB download while a log file is open
+        self.btn_sd_download.setEnabled(not status.get("open"))
 
     def update_mark_count(self, count: int):
         """Update the Mark Trial button to show current count."""
