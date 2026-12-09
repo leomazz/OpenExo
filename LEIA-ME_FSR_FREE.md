@@ -85,6 +85,28 @@ Com `AK60V3_SERVO_FEEDBACK = 1`: posição = int16 × 0,1°, velocidade = int16 
 
 **Conferir na bancada:** girar a articulação 90° com um transferidor e comparar com `hip_abs_deg` no log. Se não bater, ajustar `AK60V3_POS_LSB_DEG` e conferir no manual do motor.
 
+## Configuração dos motores AK60v3 (AK Config UI) e taxa
+
+Base: CubeMars "V3 Drive Software User Manual" V1.0.1.
+
+1. Conecte o R-Link (921600) e clique **Read** em Basic e em Advanced antes de mudar qualquer coisa; o manual avisa que gravar sem ler estraga os outros parâmetros. Não use a aba Firmware nem "Motor/Encoder Identification" com o motor montado.
+2. Basic → Application Configuration:
+   - CAN Mode: **Periodic Feedback**
+   - CAN Bitrate: **1 Mbps** (o mesmo da Teensy)
+   - CAN Fdb Rate: **500 Hz** (era 50 Hz; o laço da Teensy é 500 Hz; mais que isso só ocupa o barramento)
+   - CAN ID: não mudar (65 esquerdo, 33 direito)
+   - Timeout: **100 ms**
+   - **Write**, desligar e ligar, **Read** de novo para conferir.
+3. Anote o "Pole Pairs" lido e corrija `AK60V3_POLE_PAIRS` (só afeta a velocidade gravada).
+
+Firmware (seção 8 do `FsrFreeConfig.h`):
+- lê o CAN também com motor desligado (`CAN_READ_WHEN_DISABLED`);
+- ignora o quadro de partida 0x2C e a confirmação de desligamento 0x77;
+- código de erro 1–7 em 5 quadros seguidos → desliga o torque do motor;
+- comando de torque no campo do manual (N·m, ±12) (`AK60V3_MIT_TORQUE_FIELD`);
+- I2C para o Nano a 400 kHz (`RT_I2C_CLOCK_HZ`) e envio de tempo real a 40 Hz (`Config.h`), para o laço parar de travar;
+- log novo: `can_fn` (deve ser 41 = 0x29), `can_skipped`, `can_age_ms`.
+
 ## Teste de bancada sugerido (antes de pessoas)
 
 1. Exo na mesa, torque zero, iniciar trial no app → deve aparecer `LOG000.BIN` no SD.

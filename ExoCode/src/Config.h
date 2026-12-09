@@ -81,7 +81,7 @@
     namespace BLE_times
     {
         const float _status_msg_delay = 2000000;    //Microseconds
-        const float _real_time_msg_delay = 9000;    //Microseconds (~111 Hz target, expect ~100 Hz actual)
+        const float _real_time_msg_delay = 25000;   //Microseconds. FSR-free: 40 Hz (was 9000 = 111 Hz). The Nano forwards ~38 msg/s over BLE, so the extra sends only blocked the Teensy loop (I2C). The SD logger keeps the full rate.
         const float _update_delay = 1000;           //Microseconds
         const float _poll_timeout = 4;              //Milliseconds
     }

@@ -4,6 +4,7 @@
 #include "Utilities.h"
 #include "Logger.h"
 #include <Wire.h>
+#include "FsrFreeConfig.h"
 
 //#define RT_I2C_DEBUG 1
 
@@ -93,6 +94,7 @@ void real_time_i2c::init()
 {
     #if HOST
         MY_WIRE.begin();
+        MY_WIRE.setClock(RT_I2C_CLOCK_HZ);
     #else
         MY_WIRE.begin(RT_I2C_ADDR);
         MY_WIRE.onReceive(on_receive);

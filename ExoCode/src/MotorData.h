@@ -64,6 +64,10 @@ class MotorData
         uint16_t can_p_raw = 0;   // raw bytes 0-1 of the reply (FSR-free log)
         uint16_t can_i_raw = 0;   // raw bytes 4-5 of the reply
         uint32_t can_rx_count = 0;  /**< Number of CAN replies decoded */
+        uint8_t can_fn = 0;         /**< Function ID (id>>8) of the last AK60v3 frame (0x29 = state) */
+        uint8_t can_err_frames = 0; /**< Consecutive AK60v3 frames with error code 1..7 */
+        uint32_t can_last_rx_ms = 0;/**< millis() of the last decoded frame */
+        uint32_t can_skipped = 0;   /**< AK60v3 frames ignored (start-up 0x2C / disable ack) */
 
 };
 

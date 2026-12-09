@@ -151,7 +151,11 @@ void _CANMotor::transaction(float torque)
 
 void _CANMotor::read_data()
 {
+#if CAN_READ_WHEN_DISABLED
+    if (true)   // FSR-free: also read while disabled (encoder logged without torque)
+#else
     if (_motor_data->enabled)
+#endif
     {
         CAN* can = can->getInstance();
         int direction_modifier = _motor_data->flip_direction ? -1 : 1;
@@ -173,6 +177,16 @@ void _CANMotor::read_data()
             // AK60v3: NEW message format
             if ((msg.id & 0xFF) == uint8_t(_motor_data->id))
             {
+                // FSR-free: function ID = id>>8 (manual V3 p. 34). 0x2C is the
+                // start-up frame (payload 0xFA..0xFD) and byte7 = 0x77 is the
+                // disable acknowledge (p. 29): neither is a state sample.
+                const uint8_t fn = (uint8_t)((msg.id >> 8) & 0xFF);
+                _motor_data->can_fn = fn;
+                if (fn == AK60V3_FN_STARTUP || (msg.len > 7 && msg.buf[7] == AK60V3_DISABLE_ACK))
+                {
+                    _motor_data->can_skipped++;
+                    return;
+                }
 #if AK60V3_SERVO_FEEDBACK
                 // Servo-layout reply: signed int16 fields (see FsrFreeConfig.h, section 7)
                 const int16_t p_raw = (int16_t)((msg.buf[0] << 8) | msg.buf[1]);
@@ -198,6 +212,23 @@ void _CANMotor::read_data()
                 _motor_data->can_b6 = (msg.len > 6) ? msg.buf[6] : 0;
                 _motor_data->can_b7 = (msg.len > 7) ? msg.buf[7] : 0;
                 _motor_data->can_rx_count++;
+                _motor_data->can_last_rx_ms = millis();
+                // Error code 1..7 (manual V3 p. 35): after AK60V3_ERR_TRIP_FRAMES
+                // in a row, flag the motor error -> torque off (enable() sends disable).
+                if (_motor_data->can_b7 >= 1 && _motor_data->can_b7 <= 7)
+                {
+                    if (_motor_data->can_err_frames < 255) _motor_data->can_err_frames++;
+                    if (_motor_data->can_err_frames >= AK60V3_ERR_TRIP_FRAMES && !_error)
+                    {
+                        _error = true;
+                        _motor_data->enabled = false;
+                        logger::println("AK60v3 fault code " + String(_motor_data->can_b7) + ": motor disabled", LogLevel::Error);
+                    }
+                }
+                else
+                {
+                    _motor_data->can_err_frames = 0;
+                }
                 #ifdef MOTOR_DEBUG
                     logger::print("_CANMotor::read_data():Got data-");
                     logger::print("ID:" + String(uint32_t(_motor_data->id)) + ",");
@@ -269,6 +300,17 @@ void _CANMotor::send_data(float torque)
     bool is_ak60v3 = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3);
 
     if (is_ak60v3) {
+#if AK60V3_MIT_TORQUE_FIELD
+        // Manual V3 p. 31-34: the last 12 bits are the output torque in N.m
+        // on +-AK60V3_T_MAX_NM (not a current). With kp = kd = 0 (torque
+        // mode) p and v do not act, but are packed on the manual's ranges.
+        {
+            const float t_cmd = constrain(direction_modifier * torque, -AK60V3_T_MAX_NM, AK60V3_T_MAX_NM);
+            i_int = _float_to_uint(t_cmd, -AK60V3_T_MAX_NM, AK60V3_T_MAX_NM, 12);
+            p_int = _float_to_uint(constrain(direction_modifier * _motor_data->p_des, -AK60V3_P_MAX_RAD, AK60V3_P_MAX_RAD), -AK60V3_P_MAX_RAD, AK60V3_P_MAX_RAD, 16);
+            v_int = _float_to_uint(constrain(direction_modifier * _motor_data->v_des, -AK60V3_V_MAX_RADS, AK60V3_V_MAX_RADS), -AK60V3_V_MAX_RADS, AK60V3_V_MAX_RADS, 12);
+        }
+#endif
         // AK60v3: Extended CAN, NEW format
         msg.flags.extended = 1;
         msg.id = ((uint32_t) 8 << 8) | (uint32_t)_motor_data->id;
