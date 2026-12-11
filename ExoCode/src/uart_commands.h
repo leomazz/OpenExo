@@ -59,6 +59,7 @@ namespace UART_command_names
     static const uint8_t update_logger_ctrl = 0x1D;  // FSR-free: Nano -> Teensy, data[0] = 1 start / 0 stop SD logger
     static const uint8_t update_logger_status = 0x1E; // FSR-free: Teensy -> Nano, SD logger status (see DataLoggerSD.h)
     static const uint8_t update_cal_result = 0x1F;   // FSR-free: Teensy -> Nano, result of the standing calibration
+    static const uint8_t update_pelvis_imu_raw = UART_RAW_BYTES_CMD; // FSR-free: Nano -> Teensy, compact pelvis IMU (raw int16, see PelvisImu.h)
     static const uint8_t update_rt_stream = 0x20;    // FSR-free: Nano -> Teensy, data[0] = 1 send / 0 pause the real-time data
 };
 
@@ -902,6 +903,13 @@ namespace UART_command_utils
         {
             #if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
                 pelvis_imu::store_message(msg.data, msg.len);
+            #endif
+            return;
+        }
+        if (msg.command == UART_command_names::update_pelvis_imu_raw)
+        {
+            #if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
+                pelvis_imu::store_compact((const uint8_t*)msg.data, msg.len);
             #endif
             return;
         }

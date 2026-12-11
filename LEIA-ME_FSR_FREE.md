@@ -127,6 +127,18 @@ Tela do trial, seção **SD Logger (Teensy)**:
 
 Caminho dos comandos: GUI → BLE (`J` inicia, `K` encerra) → Nano → UART (0x1D) → Teensy. Status: Teensy → UART (0x1E) → Nano → BLE (`b`) → GUI.
 
+## IMU da pelve a 200 Hz (Nano 33 BLE Rev2)
+
+Testes no Nano reserva (`CROS2027/codigos/Nano_IMU_rate_test` e `Nano_IMU_odr_test`): a leitura da biblioteca levava 10,7 ms por amostra e limitava o exo a ~48 Hz. Agora (`NANO_IMU_FAST 1`, seção do Nano no `FsrFreeConfig.h`):
+- I2C interno a 400 kHz e uma leitura de 12 bytes (~0,5 ms);
+- sensor a 200 Hz com filtro normal (corte 89 Hz acc / 77 Hz gyro; a biblioteca usava OSR2, metade);
+- acelerômetro ±8 g; amostra em fundo de escala conta como saturada (`imu_saturated`), não como corrompida;
+- só envia amostra nova (o relógio do sensor manda; sem repetir nem pular);
+- mensagem compacta à Teensy (UART 0x21, 20 bytes com int16 crus, em vez de 8 floats); a Teensy converte;
+- filtro da pelve com constante de tempo de 0,49 s (`PELVIS_CF_TAU_S`), igual ao comportamento anterior a 100 Hz.
+- Ao ligar, o Nano escreve na serial USB os registradores lidos de volta ("Pelvis IMU: ... OK"); no log, `imu_cfg_ok` = 1.
+- Para voltar ao modo antigo: `NANO_IMU_FAST 0` e gravar o Nano.
+
 ## Pausar a transmissão ao vivo (botão na GUI)
 
 Na tela do trial, seção "SD Logger (Teensy)": botão **Transmissão ao vivo**.

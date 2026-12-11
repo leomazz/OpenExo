@@ -3,8 +3,10 @@
  * @brief Pelvis IMU on the Arduino Nano 33 BLE, streamed to the Teensy over
  *        the existing UART link (command UART_command_names::update_pelvis_imu).
  *
- * Nano  : nano_pelvis_imu::update() samples the onboard IMU at NANO_IMU_PERIOD_US
- *         and sends [ax ay az (g), gx gy gz (deg/s), seq, nano_ms].
+ * Nano  : nano_pelvis_imu::update() samples the onboard IMU. With NANO_IMU_FAST
+ *         (default): 200 Hz, +-8 g, compact raw message (UART 0x21, 20 bytes).
+ *         Otherwise: library read and [ax ay az (g), gx gy gz (deg/s), seq,
+ *         nano_ms] as floats (UART 0x1C).
  * Teensy: the UART handler stores the raw sample in pelvis_imu::raw;
  *         pelvis_imu::update() (once per control cycle) runs a complementary
  *         filter and gives the pelvis anterior tilt in pelvis_imu::state.
@@ -18,7 +20,19 @@
 
 namespace pelvis_imu
 {
-    static const uint8_t MSG_LEN = 8;   // number of floats in the UART message
+    static const uint8_t MSG_LEN = 8;   // number of floats in the original UART message
+
+    /* Compact message (UART update_pelvis_imu_raw), 20 bytes little-endian:
+     *  0..5   int16 acc  x,y,z  (sensor counts, BMI270 axes)
+     *  6..11  int16 gyro x,y,z  (sensor counts, BMI270 axes)
+     *  12..13 uint16 seq
+     *  14..17 uint32 micros() on the Nano at the read
+     *  18     flags: bit0 = config read back OK, bit1 = acc saturated
+     *  19     reserved
+     * The Teensy applies the Nano 33 BLE axis mapping of the library
+     * (x = -y, y = -x, z = z) and the scales PELVIS_ACC_LSB_PER_G and
+     * PELVIS_GYR_LSB_PER_DPS. */
+    static const uint8_t COMPACT_LEN = 20;
 
     struct RawSample
     {
@@ -29,6 +43,10 @@ namespace pelvis_imu
         uint32_t rx_us = 0;      // micros() on the Teensy when received
         uint32_t count = 0;      // number of messages received
         uint32_t rejected = 0;   // messages discarded as corrupted
+        uint32_t saturated = 0;  // compact samples with an accelerometer axis at full scale
+        uint32_t nano_us = 0;    // micros() on the Nano (compact message)
+        bool cfg_ok = false;     // Nano read back the 200 Hz / +-8 g configuration
+        bool compact = false;    // last sample came in the compact format
         bool fresh = false;      // set by the UART handler, cleared by update()
     };
 
@@ -48,6 +66,9 @@ namespace pelvis_imu
     /** Called by the UART handler when a pelvis IMU message arrives. */
     void store_message(const float* data, uint8_t len);
 
+    /** Called by the UART handler for the compact (raw int16) message. */
+    void store_compact(const uint8_t* bytes, uint8_t len);
+
     /** Complementary filter; call once per control cycle. */
     void update();
 #endif
@@ -59,7 +80,7 @@ namespace nano_pelvis_imu
     /** Starts the onboard IMU; returns false if it was not found. */
     bool begin();
 
-    /** Samples the IMU and sends it to the Teensy every NANO_IMU_PERIOD_US. */
+    /** Samples the IMU and sends each new sample to the Teensy. */
     void update();
 }
 #endif

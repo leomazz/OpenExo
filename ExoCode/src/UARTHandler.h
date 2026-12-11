@@ -26,6 +26,7 @@
 #define UART_DATA_TYPE short int //If type is changes you will need to comment/uncomment lines in pack_float and unpack_float
 #define FIXED_POINT_FACTOR 100
 #define UART_BAUD 256000
+#define UART_RAW_BYTES_CMD 0x21   // FSR-free: compact pelvis IMU (uart_commands.h update_pelvis_imu_raw), payload unpacked as raw bytes
 
 #define MAX_RX_LEN 64       //Bytes
 #define RX_TIMEOUT_US 1000  //Microseconds

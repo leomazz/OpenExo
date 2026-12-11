@@ -192,6 +192,16 @@ UART_msg_t UARTHandler::_unpack(uint8_t* data, uint8_t len)
     UART_msg_t msg;
     msg.command = data[COMMAND];
     msg.joint_id = data[JOINT_ID];
+
+    // FSR-free: compact pelvis IMU message. The payload is raw bytes (int16
+    // sensor counts etc.), copied as they are into msg.data; msg.len = bytes.
+    if (msg.command == UART_RAW_BYTES_CMD && len >= DATA_START)
+    {
+        const uint8_t n = len - DATA_START;
+        if (n <= sizeof(msg.data)) memcpy((uint8_t*)msg.data, data + DATA_START, n);
+        msg.len = n;
+        return msg;
+    }
     float _total_len = len*sizeof(uint8_t);
     float _meta_len = sizeof(msg.command)+sizeof(msg.joint_id);
 #if UART_UNPACK_FLOATS

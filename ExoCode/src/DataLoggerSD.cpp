@@ -35,6 +35,8 @@
     X(imu_nano_ms,         pelvis_imu::raw.nano_ms) \
     X(imu_count,           (float)pelvis_imu::raw.count) \
     X(imu_rejected,        (float)pelvis_imu::raw.rejected) \
+    X(imu_saturated,       (float)pelvis_imu::raw.saturated) \
+    X(imu_cfg_ok,          (float)pelvis_imu::raw.cfg_ok) \
     X(rt_send_us,          (float)real_time_i2c::last_send_us) \
     X(rt_stream_on,        (float)real_time_i2c::stream_enabled) \
     X(imu_age_us,          (float)(pelvis_imu::state.age_us > 1e7 ? 1e7 : pelvis_imu::state.age_us)) \

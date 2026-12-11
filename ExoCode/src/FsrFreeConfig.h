@@ -75,14 +75,30 @@
 #define PELVIS_AXIS_LATERAL     2      // CHECK
 #define PELVIS_SIGN_LATERAL     (-1.0f) // CHECK
 
-/* Complementary filter: weight of the gyroscope integration (0..1). */
-#define PELVIS_CF_GYRO_WEIGHT   (0.98f)
+/* Complementary filter time constant (s). Was a fixed per-sample weight of
+ * 0.98 at 100 Hz, i.e. tau = 0.01*0.98/0.02 = 0.49 s; now written in time so
+ * it does not change with the IMU rate. */
+#define PELVIS_CF_TAU_S         (0.49f)
 
 /* IMU data older than this is considered lost (safeguard and logging). */
 #define PELVIS_IMU_TIMEOUT_US   (50000UL)
 
-/* Nano side: IMU sampling period sent to the Teensy. */
-#define NANO_IMU_PERIOD_US      (10000UL)  // 100 Hz
+/* Nano side: IMU sampling (BMI270, Nano 33 BLE Rev2).
+ * Tests on a spare Nano (codigos/Nano_IMU_rate_test, Nano_IMU_odr_test):
+ * the library read took 10.7 ms per sample (100 kHz I2C, double reads), which
+ * limited the exo to ~48 Hz. Now: internal I2C at 400 kHz, one 12-byte burst
+ * read (~0.5 ms), sensor at 200 Hz with the normal filter (3 dB cutoff 89 Hz
+ * acc / 77 Hz gyro, BMI270 datasheet tables 7 and 10; the library's OSR2 mode
+ * halves it), accelerometer +-8 g (impacts; Bouten 1997, Ancillao 2018).
+ * Values written right after IMU.begin() and read back (flag in the message). */
+#define NANO_IMU_FAST            1          // 0 = original library read (100 Hz, +-4 g, OSR2)
+#define NANO_IMU_PERIOD_US       (5000UL)   // nominal sample period (sensor reports 199.68 Hz)
+#define NANO_IMU_I2C_HZ          (400000UL)
+#define NANO_IMU_ACC_CONF        (0xA9)     // filter_perf=1, bwp=normal(2), odr=200 Hz(9)
+#define NANO_IMU_GYR_CONF        (0xA9)     // filter_perf=1, noise_perf=0, bwp=normal(2), odr=200 Hz(9)
+#define NANO_IMU_ACC_RANGE       (0x02)     // BMI2_ACC_RANGE_8G
+#define PELVIS_ACC_LSB_PER_G     (4096.0f)  // +-8 g
+#define PELVIS_GYR_LSB_PER_DPS   (16.384f)  // +-2000 deg/s (library default, unchanged)
 
 /* Nano 33 BLE revision: Rev2 boards carry a BMI270 + BMM150, the original
  * board carries an LSM9DS1. Uncomment for Rev2 (needs the library
