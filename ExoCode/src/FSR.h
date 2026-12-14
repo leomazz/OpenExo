@@ -18,6 +18,7 @@
 #include "Board.h"
 #include "Utilities.h"
 #include "ExoData.h"
+#include "FsrAdaptiveRange.h"
 
 /**
     * @brief Handles raw (non-regressed) FSR signal. 
@@ -129,6 +130,7 @@ class FSR
         uint32_t _static_n = 0;        /**< Number of readings during the window */
         float _loaded_level = 0;       /**< Mean raw reading while standing */
         bool _static_ok = false;       /**< Static calibration accepted */
+        FsrAdaptiveRange _range;       /**< Loaded/unloaded levels learned while walking (FSR_ADAPTIVE_RANGE) */
         
         //Used for ground_contact()
         bool _ground_contact;                                   /**< Is the FSR in contact with the ground */
@@ -249,6 +251,7 @@ class FSR_Regressed
         uint32_t _static_n = 0;
         float _loaded_level = 0;
         bool _static_ok = false;
+        FsrAdaptiveRange _range;       /**< Loaded/unloaded levels learned while walking (FSR_ADAPTIVE_RANGE) */
         
         //Used for ground_contact()
         bool _ground_contact;                                   /**< Is the FSR in contact with the ground */

@@ -164,6 +164,30 @@
 #define STAND_MAX_STD_DEG        (2.0f)  // hip angle std during the window above this -> person moved (stand_ok = 0)
 
 /* ------------------------------------------------------------------------
+ * 6b) FSR ground contact with levels learned while walking
+ * ------------------------------------------------------------------------
+ *  The static calibration takes 0 as the unloaded level. Some heel FSRs never
+ *  unload in swing (left heel 3300-4090 of 4095 in LOG003/005/007), so the
+ *  heel looked loaded all the time and no ground strike was detected.
+ *  With FSR_ADAPTIVE_RANGE = 1 each FSR keeps a running max (loaded) and min
+ *  (unloaded): a new extreme is taken at once, otherwise both relax towards
+ *  the reading with time constant FSR_ADAPT_TAU_S. Contact is a Schmitt
+ *  trigger on (raw - min) / (max - min) (FsrAdaptiveRange.h). Starts from the
+ *  static calibration; needs a few strides to settle (~10 s on a preloaded heel).
+ *  Offline on LOG003/005/007 (11-14/12/2026): strikes detected 96-100 %
+ *  (0 % on the left with the static range), +5 to +9 ms.
+ *  The heel uses higher thresholds: a preloaded heel rises again in mid swing.
+ */
+#define FSR_ADAPTIVE_RANGE        1
+#define FSR_ADAPT_TAU_S           (10.0f)  // relaxation of the loaded / unloaded levels (s)
+#define FSR_ADAPT_MIN_SPAN_FRAC   (0.05f)  // max - min below this fraction of the standing level: hold the contact state
+#define FSR_MIN_STATE_MS          (80.0f)  // minimum time between two contact changes of one FSR
+#define FSR_HEEL_CONTACT_LO       (0.50f)  // heel: contact off below this (normalised)
+#define FSR_HEEL_CONTACT_HI       (0.90f)  // heel: contact on above this
+#define FSR_TOE_CONTACT_LO        (0.35f)  // toe: contact off below this
+#define FSR_TOE_CONTACT_HI        (0.65f)  // toe: contact on above this
+
+/* ------------------------------------------------------------------------
  * 7) AK60v3 feedback format
  * ------------------------------------------------------------------------
  *  The trial logs of 2026-12-01 show the AK60v3 replies in the CubeMars

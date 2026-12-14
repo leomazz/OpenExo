@@ -30,6 +30,11 @@ FSR::FSR(int pin)
     _step_count = 0;
     _calibration_refinement_min = 0;
     _calibration_refinement_max = 0;
+
+#if FSR_ADAPTIVE_RANGE
+    _lower_threshold_percent_ground_contact = FSR_HEEL_CONTACT_LO;
+    _upper_threshold_percent_ground_contact = FSR_HEEL_CONTACT_HI;
+#endif
     
     #ifdef FSR_DEBUG
         logger::println("FSR:: Constructor : Exit");
@@ -92,6 +97,9 @@ bool FSR::calibrate(bool do_calibrate)
             _calibration_max = _loaded_level;
             _calibration_refinement_min = FSR_UNLOADED_ADC;   //no refinement needed
             _calibration_refinement_max = _loaded_level;
+#if FSR_ADAPTIVE_RANGE
+            _range.reset(FSR_UNLOADED_ADC, _loaded_level, FSR_ADAPT_MIN_SPAN_FRAC * (_loaded_level - FSR_UNLOADED_ADC));
+#endif
         }
         else
         {
@@ -201,11 +209,24 @@ void FSR::reset_calibration()
     _static_n = 0;
     _loaded_level = 0;
     _static_ok = false;
+    _range.reset(0.0f, 0.0f, 0.0f);
 };
 
 float FSR::read()
 {
     _raw_reading = analogRead(_pin);
+
+#if FSR_ADAPTIVE_RANGE && FSR_STATIC_CALIBRATION
+    //Levels learned while walking (FsrFreeConfig.h, 6b).
+    if (_static_ok)
+    {
+        _ground_contact = _range.update(_raw_reading, micros(), FSR_ADAPT_TAU_S,
+                                        _lower_threshold_percent_ground_contact, _upper_threshold_percent_ground_contact,
+                                        FSR_MIN_STATE_MS);
+        _calibrated_reading = _range.normalised();
+        return _calibrated_reading;
+    }
+#endif
 
     //Return the value using the calibrated refinement if it is done.
     if (_calibration_refinement_max > 0)
@@ -285,6 +306,11 @@ FSR_Regressed::FSR_Regressed(int pin)
     _step_count = 0;
     _calibration_refinement_min = 0;
     _calibration_refinement_max = 0;
+
+#if FSR_ADAPTIVE_RANGE
+    _lower_threshold_percent_ground_contact = FSR_TOE_CONTACT_LO;
+    _upper_threshold_percent_ground_contact = FSR_TOE_CONTACT_HI;
+#endif
     
     #ifdef FSR_DEBUG
         logger::println("FSR:: Constructor : Exit");
@@ -358,6 +384,9 @@ bool FSR_Regressed::calibrate(bool do_calibrate)
         _calibration_max = _static_ok ? _loaded_level : 0;
         _calibration_refinement_min = 0;
         _calibration_refinement_max = _static_ok ? _loaded_level : 0;
+#if FSR_ADAPTIVE_RANGE
+        _range.reset(0.0f, _loaded_level, FSR_ADAPT_MIN_SPAN_FRAC * _loaded_level);
+#endif
 #endif
     }
 
@@ -462,6 +491,7 @@ void FSR_Regressed::reset_calibration()
     _static_n = 0;
     _loaded_level = 0;
     _static_ok = false;
+    _range.reset(0.0f, 0.0f, 0.0f);
 };
 
 
@@ -474,6 +504,18 @@ float FSR_Regressed::read()
     Vo = p[0] * Vo * Vo * Vo + p[1] * Vo * Vo + p[2] * Vo + p[3];       //Apply amplification polynomial
     Vo = (Vo < 0.2) ? (0) : (Vo);                                       //If the value is less than 0.2, set it to zero
     _raw_reading = Vo;
+
+#if FSR_ADAPTIVE_RANGE && FSR_STATIC_CALIBRATION
+    //Levels learned while walking (FsrFreeConfig.h, 6b).
+    if (_static_ok)
+    {
+        _ground_contact = _range.update(_raw_reading, micros(), FSR_ADAPT_TAU_S,
+                                        _lower_threshold_percent_ground_contact, _upper_threshold_percent_ground_contact,
+                                        FSR_MIN_STATE_MS);
+        _calibrated_reading = _range.normalised();
+        return _calibrated_reading;
+    }
+#endif
 
     //Return the value using the calibrated refinement if it is done.
     if (_calibration_refinement_max > 0)
