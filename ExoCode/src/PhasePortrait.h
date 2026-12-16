@@ -178,6 +178,15 @@ public:
 
         // Validity.
         const float since_max_now_ms = _have_last_max ? (float)(uint32_t)(t_us - _last_max_us) * 1e-3f : 1e9f;
+        // Lock-up recovery: a maximum is only accepted above the centre of the
+        // previous strides. If the angle moves to a lower level (standing
+        // calibration, smaller steps), no maximum would ever be accepted again.
+        // After max_stride_ms without one, drop the normalization and relearn it.
+        if (_norm_init && since_max_now_ms > _p.max_stride_ms)
+        {
+            _norm_init = false;
+            _strides = 0;
+        }
         _valid = input_ok && _norm_init &&
                  (_strides >= _p.strides_to_valid) &&
                  (_a_th >= _p.min_amplitude_deg) && (_a_dth > 1e-3f) &&
