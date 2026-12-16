@@ -1,17 +1,19 @@
 # OpenExo — ramo FSR-free (coleta de dados + controle sem FSR)
 
 Base: OpenExo `main`, commit `523852a` (2026-06-11).
-Compilado fora da Arduino IDE (GCC 13) para Teensy 4.1 e Nano 33 BLE. Na Arduino IDE
-(Teensyduino 1.62.0) a Teensy estourou a RAM1; corrigido movendo dois buffers para a RAM2
-(DMAMEM). Falta confirmar a compilação na IDE após essa correção e a da Nano.
-**Ainda não foi testado no hardware.**
+
+## Estado
+
+- **Usado no hardware:** coleta de dados com dois participantes, em torque zero, em piso plano, escada e curvas. Placas: Teensy 4.1 e Nano 33 BLE Rev2.
+- **Não testado:** assistência comandada pelos estimadores (`fcNoFSR`) com uma pessoa. Nas coletas, os estimadores só rodaram e foram gravados.
+- **Testado só no PC:** a recuperação do travamento do estimador, descrita abaixo. Gravar as placas e conferir na bancada antes de usar com torque.
 
 ## O que faz
 
 | Placa | O que mudou |
 |---|---|
-| Nano 33 BLE | Lê a IMU da placa (acelerômetro + giroscópio) a 100 Hz e manda à Teensy pelo UART já existente (comando novo `0x1C`). |
-| Teensy 4.1 | Filtro complementar → inclinação da pelve. Dois estimadores de fase (retrato de fase, Choi 2023) rodando sempre: só encoder e encoder + IMU. Gravação de tudo no cartão SD a 500 Hz. Opção de usar o estimador no lugar do FSR. |
+| Nano 33 BLE | Lê a IMU da placa (acelerômetro + giroscópio) a 200 Hz e manda à Teensy pelo UART já existente (mensagem compacta `0x21`). |
+| Teensy 4.1 | Filtro complementar → inclinação da pelve. Dois estimadores de fase (retrato de fase, Choi 2023) rodando sempre: só encoder e encoder + IMU. Gravação de tudo no cartão SD, um registro por volta do laço (~430 Hz medidos nas coletas, com ~2% dos registros perdidos). Opção de usar o estimador no lugar do FSR. |
 
 Grava, por lado: FSR (calcanhar, dedo, eventos, % marcha), posição/velocidade/corrente do motor, comando de torque, leitura de torque, bytes brutos 6 e 7 da resposta CAN, saídas dos dois estimadores, flag de proteção e tempo de execução do estimador. Globais: IMU bruta, inclinação da pelve, idade do último pacote da IMU, estado do exo, LED de sincronismo.
 
@@ -27,7 +29,7 @@ Controlador de quadril novo: **`fcNoFSR`**. É o Franks–Collins original, com 
 ## Antes de gravar: conferir `ExoCode/src/FsrFreeConfig.h`
 
 1. **`PHASE_SOURCE`** — deixe em `PHASE_SOURCE_FSR` (padrão). Só mude se quiser forçar o estimador em *todos* os controladores.
-2. **`NANO33_IMU_BMI270`** — descomente se o Nano for Rev2 (BMI270). Original = LSM9DS1.
+2. **`NANO33_IMU_BMI270`** — já vem ativado (Nano Rev2). Comente a linha se o Nano for o original (LSM9DS1).
 3. **Sinais (CHECK)** — `HIP_FLEXION_SIGN_LEFT/RIGHT`: flexão positiva nos dois lados.
 4. **Eixos do Nano na caixa (CHECK)** — `PELVIS_AXIS_*` e `PELVIS_SIGN_*`. Parado em pé, o eixo VERTICAL deve ler ≈ +1 g; inclinando o tronco para frente, `pelvis_tilt_deg` deve aumentar.
 5. **`PP_PHASE_OFFSET_PCT`** (17 %, valor do Choi) e **`PP_TOE_OFF_PCT`** (60 %) — valores iniciais; identificar com os seus dados de C0/C1.
@@ -42,7 +44,7 @@ Controlador de quadril novo: **`fcNoFSR`**. É o Franks–Collins original, com 
 | Teensy 4.1 | Adafruit INA260 Library, Adafruit BusIO, Adafruit BNO055, Adafruit Unified Sensor | Library Manager, ou copiar `Libraries/` para `Documentos\Arduino\libraries` |
 | Nano 33 BLE | Pacote **Arduino Mbed OS Nano Boards** (testado com 4.6.0) | Boards Manager |
 | Nano 33 BLE | ArduinoBLE, Adafruit BNO055, Adafruit BusIO, Adafruit Unified Sensor | Library Manager, ou `Libraries/` |
-| Nano 33 BLE **Rev2** (só se for Rev2) | **Arduino_BMI270_BMM150** + descomentar `NANO33_IMU_BMI270` em `FsrFreeConfig.h` | Library Manager |
+| Nano 33 BLE **Rev2** (só se for Rev2) | **Arduino_BMI270_BMM150** (`NANO33_IMU_BMI270` já vem ativado em `FsrFreeConfig.h`) | Library Manager |
 | GUI (Python 3) | PySide6, pyqtgraph, bleak | `pip install -r Python_GUI/GUI_requirements.txt` |
 
 - Nano 33 BLE original (LSM9DS1): **nenhuma biblioteca de IMU**; a LSM9DS1 é lida diretamente em `PelvisImu.cpp`.
@@ -93,7 +95,7 @@ Base: CubeMars "V3 Drive Software User Manual" V1.0.1.
 2. Basic → Application Configuration:
    - CAN Mode: **Periodic Feedback**
    - CAN Bitrate: **1 Mbps** (o mesmo da Teensy)
-   - CAN Fdb Rate: **1000 Hz** (era 50 Hz; com o laço da Teensy a ~500 Hz, toda volta recebe um quadro novo; barramento ~40–47% ocupado)
+   - CAN Fdb Rate: **1000 Hz** (era 50 Hz; com o laço da Teensy a ~430 Hz, toda volta recebe um quadro novo; barramento ~40–47% ocupado)
    - CAN ID: não mudar (65 esquerdo, 33 direito, como no guia OpenExo)
    - Advanced: não gravar. O guia OpenExo (AK60v1.1, CubeMarsTool V1.32) usa limite de corrente 13,5 A e FW 13 A; no V3 os campos são outros, só comparar após o Read.
    - Timeout: **0 / desligado** (guia OpenExo "Configuring the Motors": timeout diferente de 0 atrapalha o modo bilateral; se o campo não aceitar 0, deixar o valor lido)
@@ -113,7 +115,7 @@ Firmware (seção 8 do `FsrFreeConfig.h`):
 1. Exo na mesa, torque zero, iniciar trial no app → deve aparecer `LOG000.BIN` no SD.
 2. Mover a coxa à mão: `L_pp_enc_in_deg` aumenta na flexão? (senão inverta o sinal)
 3. Inclinar a caixa para frente: `pelvis_tilt_deg` aumenta? `imu_ok = 1`? `imu_age_us` < 20 000?
-4. `R_est_exec_us` e `loop_dt_us` (deve ficar ≈ 2000 µs).
+4. `R_est_exec_us` e `loop_dt_us` (≈ 2300 µs em média nas coletas).
 5. Na GUI, tela **Sensors**: o ângulo do quadril aumenta na flexão? Com torque comandado positivo, i·kt fica positivo e acompanha o Desired?
 6. Parar o trial no app antes de desligar (fecha o arquivo).
 
@@ -129,7 +131,7 @@ Caminho dos comandos: GUI → BLE (`J` inicia, `K` encerra) → Nano → UART (0
 
 ## IMU da pelve a 200 Hz (Nano 33 BLE Rev2)
 
-Testes no Nano reserva (`CROS2027/codigos/Nano_IMU_rate_test` e `Nano_IMU_odr_test`): a leitura da biblioteca levava 10,7 ms por amostra e limitava o exo a ~48 Hz. Agora (`NANO_IMU_FAST 1`, seção do Nano no `FsrFreeConfig.h`):
+Testes em um Nano reserva: a leitura da biblioteca levava 10,7 ms por amostra e limitava o exo a ~48 Hz. Agora (`NANO_IMU_FAST 1`, seção do Nano no `FsrFreeConfig.h`):
 - I2C interno a 400 kHz e uma leitura de 12 bytes (~0,5 ms);
 - sensor a 200 Hz com filtro normal (corte 89 Hz acc / 77 Hz gyro; a biblioteca usava OSR2, metade);
 - acelerômetro ±8 g; amostra em fundo de escala conta como saturada (`imu_saturated`), não como corrompida;
@@ -187,7 +189,7 @@ Botões novos no Active Trial, seção **Advanced**. As telas originais não mud
 
 ![Tela Sensors](Documentation/Figures/fsr_free/gui_sensors.png)
 
-Taxa da GUI ≈ 30 Hz (BLE), só para acompanhar a coleta. Os dados para análise são os do SD (500 Hz).
+Taxa da GUI ≈ 30 Hz (BLE), só para acompanhar a coleta. Os dados para análise são os do SD (~430 Hz).
 
 ### Canais enviados à GUI em tempo real (quadril bilateral)
 
@@ -205,7 +207,19 @@ Taxa da GUI ≈ 30 Hz (BLE), só para acompanhar a coleta. Os dados para anális
 - A % da marcha pelo FSR saiu da GUI, mas continua gravada no SD.
 - i·kt inverte a conversão que o firmware usa para comandar o motor (`Joint.cpp`: setpoint / gearing; `Motor.cpp`: corrente = torque / kt). É o torque estimado no motor, não o torque na interface com a perna. Motor usado: AK60v3, kt = 0,185 × 6 Nm/A ("experimentally determined", incluindo a redução interna 6:1; `Motor.cpp`).
 - Ao marcar um trial, `data[1]` (Desired R) recebe o número da marcação naquele pacote (comportamento do original): aparece como um pico isolado.
-- **Ainda não compilado nem testado no hardware** (só GUI com dados simulados).
+- As capturas de tela acima usam dados simulados.
+
+## Contato do FSR com níveis aprendidos na caminhada
+
+Com `FSR_ADAPTIVE_RANGE = 1` (padrão, `FsrAdaptiveRange.h`), cada FSR aprende os níveis com e sem carga durante a marcha, a partir da calibração parada. Isso evita que um calcanhar pré-carregado pareça sempre apoiado. São necessários cerca de 10 s de caminhada para os níveis se ajustarem. Parâmetros na seção 6b do `FsrFreeConfig.h`.
+
+## Recuperação do travamento do estimador
+
+O estimador só aceita um máximo de flexão acima do centro das passadas anteriores. Se o ângulo mudava para um nível mais baixo (após a calibração em pé ou com passos menores), nenhum máximo era mais aceito e a fase ficava inválida até reiniciar.
+
+Agora, após `PP_MAX_STRIDE_MS` (2 s) sem um máximo aceito, o `PhasePortrait.h` descarta a normalização e a aprende de novo. A fase volta a ser válida depois de `PP_STRIDES_TO_VALID` passadas. Enquanto isso, no modo `fcNoFSR`, o torque do quadril fica em zero.
+
+**Atenção:** antes, um estimador travado mantinha o torque em zero. Com a correção, a assistência volta sozinha quando a marcha é reconhecida de novo.
 
 ## Proteções (modo sem FSR)
 
@@ -220,6 +234,6 @@ Torque do quadril = 0 enquanto o estimador não for válido: menos de 2 passadas
 
 ## Arquivos
 
-Novos: `SDCard/hipControllers/fcNoFSR.csv`, `SdDownload.h/.cpp`, `tools/oex_sd_download.py`, `FsrFreeConfig.h`, `PhasePortrait.h`, `PelvisImu.h/.cpp`, `DataLoggerSD.h/.cpp`, `SdOnce.h`, `tools/oexlog_to_csv.py`, `Python_GUI/pages/BioFeedback4FsrPage.py`, `Python_GUI/pages/SensorsPage.py`, `Documentation/Figures/fsr_free/*.png`.
+Novos: `SDCard/hipControllers/fcNoFSR.csv`, `SdDownload.h/.cpp`, `tools/oex_sd_download.py`, `FsrFreeConfig.h`, `PhasePortrait.h`, `FsrAdaptiveRange.h`, `PelvisImu.h/.cpp`, `DataLoggerSD.h/.cpp`, `SdOnce.h`, `tools/oexlog_to_csv.py`, `Python_GUI/pages/BioFeedback4FsrPage.py`, `Python_GUI/pages/SensorsPage.py`, `Documentation/Figures/fsr_free/*.png`.
 Alterados: `ExoCode.ino`, `Exo.cpp`, `Side.h/.cpp`, `SideData.h`, `JointData.h`, `Joint.cpp`, `MotorData.h`, `Motor.cpp`, `uart_commands.h`, `ParamsFromSD.cpp/.h`, `ListCtrlParams.cpp`, `ParseIni.cpp/.h`, `ControllerData.h/.cpp`, `Joint.h`, `PlottingTitles.h`, `SDCard/config.ini` (comentário), `Python_GUI/MainWindow.py`, `Python_GUI/pages/ActiveTrialPage.py`, `Python_GUI/pages/__init__.py`.
-Diferenças completas: `fsr_free.patch`.
+Diferenças completas: comparar este ramo com o commit base `523852a`.
