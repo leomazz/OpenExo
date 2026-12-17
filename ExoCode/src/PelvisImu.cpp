@@ -84,8 +84,8 @@ namespace pelvis_imu
         const float a_fwd  = PELVIS_SIGN_FORWARD  * raw.acc_g[PELVIS_AXIS_FORWARD];
         const float g_lat  = PELVIS_SIGN_LATERAL  * raw.gyro_dps[PELVIS_AXIS_LATERAL];
 
-        // Anterior tilt moves the "up" axis toward the front: gravity appears
-        // on the forward axis with positive sign.
+        // PELVIS_SIGN_FORWARD makes a_fwd increase with anterior tilt, so
+        // tilt_acc is positive for an anterior tilt.
         const float tilt_acc = atan2f(a_fwd, a_vert) * 57.2957795f;
         state.tilt_acc_deg = tilt_acc;
         state.tilt_rate_dps = g_lat;

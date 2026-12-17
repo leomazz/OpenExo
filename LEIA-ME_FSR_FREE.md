@@ -31,7 +31,7 @@ Controlador de quadril novo: **`fcNoFSR`**. É o Franks–Collins original, com 
 1. **`PHASE_SOURCE`** — deixe em `PHASE_SOURCE_FSR` (padrão). Só mude se quiser forçar o estimador em *todos* os controladores.
 2. **`NANO33_IMU_BMI270`** — já vem ativado (Nano Rev2). Comente a linha se o Nano for o original (LSM9DS1).
 3. **Sinais (CHECK)** — `HIP_FLEXION_SIGN_LEFT/RIGHT`: flexão positiva nos dois lados.
-4. **Eixos do Nano na caixa (CHECK)** — `PELVIS_AXIS_*` e `PELVIS_SIGN_*`. Parado em pé, o eixo VERTICAL deve ler ≈ +1 g; inclinando o tronco para frente, `pelvis_tilt_deg` deve aumentar.
+4. **Eixos do Nano na caixa** — `PELVIS_AXIS_*` e `PELVIS_SIGN_*`. Caixa na cintura, atrás: y para cima, x para a esquerda, z para trás. Versões anteriores tinham x e z trocados e mediam a inclinação no plano frontal: não usar `pelvis_tilt_deg` nem `pp_imu_*` dos logs delas. Para conferir: parado em pé, o eixo VERTICAL deve ler ≈ +1 g; inclinando o tronco para frente, `pelvis_tilt_deg` deve aumentar.
 5. **`PP_PHASE_OFFSET_PCT`** (17 %, valor do Choi) e **`PP_TOE_OFF_PCT`** (60 %) — valores iniciais; identificar com os seus dados de C0/C1.
 
 ## Gravação

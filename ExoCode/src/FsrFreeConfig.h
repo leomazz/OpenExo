@@ -50,14 +50,16 @@
  */
 
 /* ------------------------------------------------------------------------
- * 3) Mounting of the Nano 33 BLE in the control box (CHECK)
+ * 3) Mounting of the Nano 33 BLE in the control box
  * ------------------------------------------------------------------------
  *  Axis index: 0 = x, 1 = y, 2 = z of the Nano IMU.
  *  Sign: +1 or -1 so that the named direction is positive.
  *
  *  VERTICAL : axis that points UP when the user stands still
  *             (the accelerometer reads about +1 g on it after the sign).
- *  FORWARD  : axis that points to the user's front.
+ *  FORWARD  : front-back (anteroposterior) axis; sign chosen so that the
+ *             reading INCREASES with an ANTERIOR tilt (+1 if the axis points
+ *             to the user's back, -1 if it points to the front).
  *  LATERAL  : axis about which the pelvis tilts forward; sign chosen so that
  *             the gyroscope is POSITIVE for an ANTERIOR tilt.
  *
@@ -65,15 +67,18 @@
  *  lean the trunk forward -> pelvis_tilt_deg increases.
  */
 // From LOG002 (2026-12-01): mean acceleration (0.06, 0.98, 0.06) g -> y is UP.
-// Forward = x (preliminary: best phase agreement in the offline test).
-// Lateral = z with sign -1 (right-handed axes: rotation about -z moves y
-// toward x). CHECK forward/lateral on the bench: lean forward -> tilt increases.
+// Box at the back of the waist: y up, x to the user's left, z to the back.
+// Confirmed by the mounting and by the three walking logs of 2026-12-14: z and
+// the rate about x repeat every step (front-back, pitch), x every stride
+// (lateral); z rises after foot contact; d(tilt_acc)/dt follows +gx.
+// Earlier builds used forward = x, lateral = -z and measured the inclination
+// in the frontal plane: do not use pelvis_tilt_deg or pp_imu_* of those logs.
 #define PELVIS_AXIS_VERTICAL    1
 #define PELVIS_SIGN_VERTICAL    (1.0f)
-#define PELVIS_AXIS_FORWARD     0      // CHECK
-#define PELVIS_SIGN_FORWARD     (1.0f) // CHECK
-#define PELVIS_AXIS_LATERAL     2      // CHECK
-#define PELVIS_SIGN_LATERAL     (-1.0f) // CHECK
+#define PELVIS_AXIS_FORWARD     2
+#define PELVIS_SIGN_FORWARD     (1.0f)
+#define PELVIS_AXIS_LATERAL     0
+#define PELVIS_SIGN_LATERAL     (1.0f)
 
 /* Complementary filter time constant (s). Was a fixed per-sample weight of
  * 0.98 at 100 Hz, i.e. tau = 0.01*0.98/0.02 = 0.49 s; now written in time so
